@@ -1,0 +1,88 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.tone-critical {
+  background: var(--sev-critical-bg);
+  color: var(--sev-critical-fg);
+}
+
+.tone-high {
+  background: var(--sev-high-bg);
+  color: var(--sev-high-fg);
+}
+
+.tone-moderate {
+  background: var(--sev-moderate-bg);
+  color: var(--sev-moderate-fg);
+}
+
+.tone-low,
+.tone-ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.tone-info {
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+
+.tone-warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.tone-danger {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.tone-neutral {
+  background: var(--neutral-bg);
+  color: var(--neutral-fg);
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 24px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+}
+
+.empty h2 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.skeleton {
+  height: 18px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  margin-bottom: 10px;
+}
+
+@media (max-width: 899px) {
+  .btn-dark,
+  .btn-light,
+  .btn-secondary,
+  .icon-btn {
+    min-height: 44px;
+  }
+}

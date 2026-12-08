@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MedBeacon — Predictive Medicine Supply Intelligence</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/landing.css" />
+    <link rel="stylesheet" href="/css/landing-sections.css" />
+  </head>
+  <body class="landing-wrap">
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <div class="landing-shell">
+      <header class="hero-frame" id="hero-frame">
+        <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+
+        <div class="hero-topbar">
+          <a class="brand-mark" href="/">
+            <img class="brand-mark-icon" src="/favicon.svg" alt="" width="28" height="28" />
+            <span>MedBeacon</span>
+          </a>
+
+          <nav class="pill-nav" aria-label="Landing sections">
+            <a href="#features">Overview</a>
+            <a href="/app/forecasts">Forecast</a>
+            <a href="/app/expiry">Expiry</a>
+            <a href="/app/redistribution">Transfer</a>
+            <a href="/app/procurement">Procurement</a>
+          </nav>
+
+          <a class="hero-cta-btn" href="/app">Open Command Center</a>
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <p class="hero-eyebrow">Predictive Healthcare Supply Intelligence · Synthetic Decision Support</p>
+            <h1 class="hero-title">Predict shortages. Protect every dose. Act before stock runs out.</h1>
+            <p class="hero-lead">
+              Forecast FEFO medicine stockouts before they hit clinics, catch expiring batches early, and coordinate
+              constraint-verified inter-facility redistribution and procurement from one explainable workspace.
+            </p>
+            <div class="hero-actions">
+              <a class="hero-cta-btn" href="/app">Launch Command Center</a>
+              <a class="hero-secondary-btn" href="/app/methodology">How Intelligence Works</a>
+            </div>
+          </div>
+
+          <aside class="hero-glass-board" aria-label="Live network decision preview">
+            <p class="glass-kicker">Reference Network Snapshot · Medicine X</p>
+            <div class="glass-flow-card">
+              <div class="glass-row">
+                <strong>Facility A · Ceftriaxone 1g Vial</strong>
+                <span class="glass-pill glass-pill-critical tabular">4 days remaining</span>
+              </div>
+              <p class="glass-sub">5 vials on hand · 1.28 vials/day burn · 10-day supplier lead time exceeded.</p>
+            </div>
+            <div class="glass-flow-card">
+              <div class="glass-row">
+                <strong>Facility B -> Facility A Transfer</strong>
+                <span class="glass-pill glass-pill-ok tabular">+15 vials · 6h transit</span>
+              </div>
+              <p class="glass-sub">
+                Draws from expiring lot LOT-CX-2602 (22d left), preserves Facility B safety stock, and cuts wastage.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <section class="features-section" id="features" aria-labelledby="features-heading">
+          <div class="features-header">
+            <div>
+              <h2 class="features-title" id="features-heading">Closed-loop operational intelligence</h2>
+            </div>
+            <button type="button" class="pause-tabs-btn" id="pause-tabs-btn" aria-pressed="false">
+              Pause rotation
+            </button>
+          </div>
+
+          <div class="features-grid">
+            <div class="feature-tablist" role="tablist" aria-label="Platform capabilities" id="feature-tablist">
+              <button
+                type="button"
+                class="feature-tab is-running"
+                role="tab"
+                id="tab-forecast"
+                aria-selected="true"
+                aria-controls="panel-forecast"
+              >
+                <span class="feature-tab-title">1. Predictive Stockout Engine</span>
+                <span class="feature-tab-summary">
+                  WMA-14, Damped Holt, rolling-origin backtesting, and FEFO day-by-day burn simulation.
+                </span>
+                <span class="feature-tab-progress" aria-hidden="true"></span>
+              </button>
+
+              <button
+                type="button"
+                class="feature-tab"
+                role="tab"
+                id="tab-expiry"
+                aria-selected="false"
+                aria-controls="panel-expiry"
+                tabindex="-1"
+              >
+                <span class="feature-tab-title">2. Batch Expiry Intelligence</span>
+                <span class="feature-tab-summary">
+                  FEFO lot-level absorption modeling, wastage alerts, and strict exclusion of expired stock.
+                </span>
+                <span class="feature-tab-progress" aria-hidden="true"></span>
+              </button>
+
+              <button
+                type="button"
+                class="feature-tab"
+                role="tab"
+                id="tab-redistribution"
+                aria-selected="false"
+                aria-controls="panel-redistribution"
+                tabindex="-1"
+              >
+                <span class="feature-tab-title">3. Smart Resource Redistribution</span>
+                <span class="feature-tab-summary">
+                  8 hard operational constraints, cold-chain matching, donor reserve lock, and atomic reservations.
+                </span>
+                <span class="feature-tab-progress" aria-hidden="true"></span>
+              </button>
+
+              <button
+                type="button"
+                class="feature-tab"
+                role="tab"
+                id="tab-procurement"
+                aria-selected="false"
+                aria-controls="panel-procurement"
+                tabindex="-1"
+              >
+                <span class="feature-tab-title">4. Procurement, Simulation &amp; AI Advisor</span>
+                <span class="feature-tab-summary">
+                  Redistribution-first ROP planning, isolated what-if stress tests, and verified explanations.
+                </span>
+                <span class="feature-tab-progress" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="feature-stage">
+              <div class="feature-panel" role="tabpanel" id="panel-forecast" aria-labelledby="tab-forecast">
+                <h3>Predict shortages before reorder windows close</h3>
+                <p>
+                  Every facility-medicine pair runs chronological rolling-origin validation and simulates FEFO lot
+                  depletion day-by-day so expiring stock cliffs never hide behind naive stock averages.
+                </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Horizon Window</span>
+                    <span class="feature-metric-val">14–90 days</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Spike Gate</span>
+                    <span class="feature-metric-val">Ratio &amp; Z-score</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Backtest</span>
+                    <span class="feature-metric-val">MAE / RMSE / WAPE</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="feature-panel" role="tabpanel" id="panel-expiry" aria-labelledby="tab-expiry" hidden>
+                <h3>Catch unconsumed batch expiry weeks in advance</h3>
+                <p>
+                  Models whether local demand will absorb each lot before its expiration date, separating usable surplus
+                  from quarantined, recalled, or expired stock at every calculation boundary.
+                </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Expiry Windows</span>
+                    <span class="feature-metric-val">7–90 days</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Dispensing Rule</span>
+                    <span class="feature-metric-val">Strict FEFO</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Safety Gate</span>
+                    <span class="feature-metric-val">Expired Excluded</span>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="feature-panel"
+                role="tabpanel"
+                id="panel-redistribution"
+                aria-labelledby="tab-redistribution"
+                hidden
+              >
+                <h3>Match donors safely without causing secondary shortages</h3>
+                <p>
+                  Scores multi-donor routes across expiry recovery, transit hours, buffer cushion, and cost while
+                  locking donor lead-time protection reserves and conserving total network inventory.
+                </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Hard Constraints</span>
+                    <span class="feature-metric-val">8 Verified</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Cold Chain</span>
+                    <span class="feature-metric-val">2–8°C Checked</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Conservation</span>
+                    <span class="feature-metric-val">Atomic State</span>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="feature-panel"
+                role="tabpanel"
+                id="panel-procurement"
+                aria-labelledby="tab-procurement"
+                hidden
+              >
+                <h3>Simulate shocks and inspect transparent reasoning</h3>
+                <p>
+                  Calculates net inventory position after confirmed POs and valid redistribution offers before staging
+                  simulated orders, backed by isolated what-if simulations and deterministic AI explanations.
+                </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Shock Range</span>
+                    <span class="feature-metric-val">-30% to +100%</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Deduplication</span>
+                    <span class="feature-metric-val">PO + Transfer</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">AI Grounding</span>
+                    <span class="feature-metric-val">Zero Fabrication</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="landing-footer">
+        <span>
+          MedBeacon uses synthetic supply-chain data for decision support and does not execute real clinical or
+          logistics actions.
+        </span>
+        <div class="footer-links">
+          <a href="/app">Command Center</a>
+          <a href="/app/methodology">Methodology</a>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/js/landing.js"></script>
+  </body>
+</html>

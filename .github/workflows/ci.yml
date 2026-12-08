@@ -1,0 +1,41 @@
+name: MedBeacon CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+
+  container:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t medbeacon:ci .
+      - run: test "$(docker run --rm --entrypoint whoami medbeacon:ci)" = "node"
+      - name: Smoke check /healthz and CSP headers
+        run: |
+          docker run -d --name medbeacon-smoke -p 8080:8080 medbeacon:ci
+          trap "docker rm -f medbeacon-smoke" EXIT
+          for i in 1 2 3 4 5; do
+            if curl -sf http://127.0.0.1:8080/healthz | grep -q '"status":"ok"'; then
+              curl -sI http://127.0.0.1:8080/ | grep -iq 'content-security-policy:'
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1

@@ -1,0 +1,266 @@
+openapi: 3.1.0
+info:
+  title: MedBeacon — Predictive Medicine Supply Intelligence API
+  version: 1.0.0
+  description: >
+    Predictive, explainable decision-support API for essential medicine stockout forecasting,
+    FEFO batch expiry tracking, constraint-checked inter-facility redistribution, deduplicated
+    procurement planning, isolated what-if scenario simulation, and grounded AI Q&A.
+servers:
+  - url: http://localhost:8080
+    description: Local MedBeacon Node server
+paths:
+  /healthz:
+    get:
+      summary: Server liveness and AI availability
+      responses:
+        '200':
+          description: Service healthy
+  /api/config:
+    get:
+      summary: Public configuration, simulated role profiles, and limits
+      responses:
+        '200':
+          description: Configuration object
+  /api/dashboard:
+    get:
+      summary: Network KPIs, facility health matrix, priority actions, and timeline
+      parameters:
+        - name: horizonDays
+          in: query
+          schema:
+            type: integer
+            enum: [14, 30, 60, 90]
+      responses:
+        '200':
+          description: Dashboard summary snapshot
+  /api/facilities:
+    get:
+      summary: Healthcare facility directory and health metrics
+      responses:
+        '200':
+          description: Facility health list
+  /api/facilities/{id}:
+    get:
+      summary: Single-facility inventory, forecasts, transfers, and POs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Facility profile
+        '404':
+          description: Facility not found
+  /api/medicines:
+    get:
+      summary: Medicine catalog and network inventory summary
+      responses:
+        '200':
+          description: Medicine summary list
+  /api/forecasts:
+    get:
+      summary: Predictive stockout forecasts and FEFO trajectories
+      parameters:
+        - name: horizonDays
+          in: query
+          schema:
+            type: integer
+            enum: [14, 30, 60, 90]
+        - name: facilityId
+          in: query
+          schema:
+            type: string
+        - name: medicineId
+          in: query
+          schema:
+            type: string
+        - name: urgency
+          in: query
+          schema:
+            type: string
+            enum: [critical, high, moderate, low]
+      responses:
+        '200':
+          description: Stockout forecast assessments
+  /api/expiry:
+    get:
+      summary: Batch-level expiry assessments and excluded lots
+      parameters:
+        - name: windowDays
+          in: query
+          schema:
+            type: integer
+        - name: facilityId
+          in: query
+          schema:
+            type: string
+        - name: includeExpired
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Expiry risk assessments
+  /api/redistribution:
+    get:
+      summary: Candidate transfer proposals, disqualified donors, and active transfers
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: medicineId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Redistribution plan and persisted transfers
+  /api/redistribution/propose:
+    post:
+      summary: Propose a simulated redistribution transfer
+      responses:
+        '201':
+          description: Transfer proposed
+        '403':
+          description: Role or facility boundary denied
+        '409':
+          description: Batch or route constraint conflict
+  /api/redistribution/{id}/transition:
+    post:
+      summary: Transition transfer workflow state atomically
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Transitioned transfer
+        '403':
+          description: Unauthorized role for transition
+        '409':
+          description: Invalid state transition or insufficient stock
+  /api/procurement:
+    get:
+      summary: Deduplicated procurement recommendations and simulated POs
+      responses:
+        '200':
+          description: Procurement intelligence snapshot
+  /api/procurement/order:
+    post:
+      summary: Create a simulated purchase order draft or submitted order
+      responses:
+        '201':
+          description: Simulated PO created
+        '403':
+          description: Unauthorized role
+  /api/procurement/{id}/transition:
+    post:
+      summary: Transition simulated PO lifecycle (creates batch when received)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated purchase order
+  /api/inventory/batches:
+    get:
+      summary: List batch-level inventory records
+      responses:
+        '200':
+          description: Inventory batch list
+    post:
+      summary: Add a received batch to a facility
+      responses:
+        '201':
+          description: Batch created
+  /api/inventory/consume:
+    post:
+      summary: Record simulated daily FEFO consumption
+      responses:
+        '201':
+          description: Consumption recorded
+        '409':
+          description: Insufficient usable stock
+  /api/inventory/import:
+    post:
+      summary: Atomically import validated CSV or JSON inventory batches
+      responses:
+        '201':
+          description: Batches imported
+  /api/simulate:
+    post:
+      summary: Execute isolated what-if scenario simulation
+      responses:
+        '200':
+          description: Baseline vs simulated comparison
+  /api/advisor/query:
+    post:
+      summary: Query grounded AI decision intelligence
+      responses:
+        '200':
+          description: Grounded advisor response
+        '503':
+          description: Gemini required but unconfigured
+  /api/reports/export:
+    get:
+      summary: Export analytical reports as JSON or formula-safe CSV
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [stockout, expiry, transfers, procurement, audit]
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: Exported JSON or CSV report
+  /api/audit:
+    get:
+      summary: Paginated immutable audit log entries
+      responses:
+        '200':
+          description: Audit log list
+  /api/system/reset:
+    post:
+      summary: Restore deterministic seeded baseline dataset
+      responses:
+        '200':
+          description: Baseline restored
+components:
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  path:
+                    type: string
+                  message:
+                    type: string
