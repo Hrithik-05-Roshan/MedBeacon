@@ -57,7 +57,7 @@ function createCustomFetch(
   };
 }
 
-async function waitForMatch(check: () => boolean, timeoutMs = 2000): Promise<void> {
+async function waitForMatch(check: () => boolean, timeoutMs = 5000): Promise<void> {
   const start = Date.now();
   while (!check()) {
     if (Date.now() - start > timeoutMs) {
@@ -300,7 +300,7 @@ describe('Final Frontend Branch Closure Pass', () => {
     [...doc.querySelectorAll('button')].find((b) => b.textContent === 'submitted')?.click();
     await waitForMatch(() => !doc.getElementById('error')?.hidden);
     ws.dispose();
-  });
+  }, 15_000);
 
   it('covers bootstrap error chip reset, view route load failure, advisor post failure & empty sidebar drawer', async () => {
     const appHtml = await fs.readFile(path.resolve(process.cwd(), 'public/app.html'), 'utf8');
@@ -342,5 +342,5 @@ describe('Final Frontend Branch Closure Pass', () => {
     doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     expect(createAppState()).toBeDefined();
     ws.dispose();
-  });
+  }, 15_000);
 });

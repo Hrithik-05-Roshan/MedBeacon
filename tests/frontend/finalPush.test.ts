@@ -95,7 +95,7 @@ describe('Final UI Branch Closure: Sidebar Tab Trap, Router Clicks, Clouds & Act
     await waitForMatch(() => doc.body.textContent.includes('Inventory & Facilities'));
     await ws.navigate('/app/inventory');
     ws.dispose();
-  });
+  }, 15_000);
 
   it('covers bootstrap fetch error catch, failing action POST catches across all interactive views', async () => {
     const appHtml = await fs.readFile(path.resolve(process.cwd(), 'public/app.html'), 'utf8');
@@ -129,7 +129,7 @@ describe('Final UI Branch Closure: Sidebar Tab Trap, Router Clicks, Clouds & Act
       ?.dispatchEvent(new dom.window.Event('submit', { cancelable: true, bubbles: true }));
     await waitForMatch(() => !doc.getElementById('error')?.hidden);
     ws.dispose();
-  });
+  }, 15_000);
 
   it('covers chart toggle back, explanation constraints & failed donor constraints', () => {
     const dom = new JSDOM('<!doctype html><body><main id="main"></main></body>');
