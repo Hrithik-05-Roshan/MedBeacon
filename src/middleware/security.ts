@@ -3,9 +3,22 @@
  * and per-IP rate limiting middleware returning canonical ErrorEnvelope responses.
  */
 
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import * as helmetNs from 'helmet';
+import {
+  contentSecurityPolicy,
+  crossOriginOpenerPolicy,
+  crossOriginResourcePolicy,
+  originAgentCluster,
+  referrerPolicy,
+  strictTransportSecurity,
+  xContentTypeOptions,
+  xDnsPrefetchControl,
+  xDownloadOptions,
+  xFrameOptions,
+  xPermittedCrossDomainPolicies,
+  xXssProtection,
+} from 'helmet';
 import { buildErrorEnvelope, httpStatusForCode } from '../errors.js';
 import { getRequestId } from './requestId.js';
 
@@ -32,13 +45,22 @@ export const PERMISSIONS_POLICY_VALUE = 'camera=(), microphone=(), geolocation=(
 
 /** Creates Helmet security header middleware matching public/_headers. */
 export function createSecurityHeadersMiddleware(): RequestHandler {
-  return helmetNs.default({
-    contentSecurityPolicy: { useDefaults: false, directives: CSP_DIRECTIVES },
-    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
-    hsts: { maxAge: HSTS_MAX_AGE_SECONDS, includeSubDomains: true },
-    frameguard: { action: 'deny' },
-    noSniff: true,
-  });
+  const securityRouter = Router();
+  securityRouter.use(
+    contentSecurityPolicy({ useDefaults: false, directives: CSP_DIRECTIVES }),
+    referrerPolicy({ policy: 'strict-origin-when-cross-origin' }),
+    strictTransportSecurity({ maxAge: HSTS_MAX_AGE_SECONDS, includeSubDomains: true }),
+    xFrameOptions({ action: 'deny' }),
+    xContentTypeOptions(),
+    crossOriginOpenerPolicy(),
+    crossOriginResourcePolicy(),
+    originAgentCluster(),
+    xDnsPrefetchControl(),
+    xDownloadOptions(),
+    xPermittedCrossDomainPolicies(),
+    xXssProtection(),
+  );
+  return securityRouter;
 }
 
 /** Applies strict Permissions-Policy header on all responses. */

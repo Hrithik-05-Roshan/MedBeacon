@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import defaultExpressHandler from '../../src/app.js';
 import { bootstrapAppDeps } from '../../src/bootstrap.js';
 import { loadConfig } from '../../src/config.js';
 import { createSeedDataset } from '../../src/data/seedDataset.js';
@@ -181,5 +182,10 @@ describe('Bootstrap, Logger, Gemini Client & Store Edge Paths', () => {
     const unres = await advisor.answerQuery('Which shortages cannot be resolved by redistribution?', 30, false);
     expect(unres.answerSummary.length).toBeGreaterThan(5);
     expect(createSeedDataset().facilities.length).toBe(6);
+
+    const serverlessHealth = await request(defaultExpressHandler).get('/healthz');
+    expect(serverlessHealth.status).toBe(200);
+    const serverlessCfg = await request(defaultExpressHandler).get('/api/config');
+    expect(serverlessCfg.status).toBe(200);
   });
 });

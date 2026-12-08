@@ -2,10 +2,11 @@
  * Pure Express 5 application factory with full dependency injection.
  */
 
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import compression from 'compression';
 import express, { type Express, type Request, type Response } from 'express';
-import type { AppConfig } from './config.js';
-import type { AppLogger } from './logger.js';
+import { loadConfig, type AppConfig } from './config.js';
+import { createLogger, type AppLogger } from './logger.js';
 import { simulatedAuthMiddleware } from './middleware/auth.js';
 import { apiNotFoundHandler, createErrorHandler, createRequestLogMiddleware } from './middleware/errorHandler.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
@@ -22,9 +23,10 @@ import { createProcurementRouter } from './routes/procurement.js';
 import { createRedistributionRouter } from './routes/redistribution.js';
 import { createReportsRouter } from './routes/reports.js';
 import { createSimulationRouter } from './routes/simulation.js';
-import type { SupplyAdvisor } from './services/advisor.js';
-import type { IntelligenceService } from './services/intelligenceService.js';
-import type { SupplyChainStore } from './services/store.js';
+import { createSupplyAdvisor, type SupplyAdvisor } from './services/advisor.js';
+import { createGeminiClient } from './services/gemini.js';
+import { IntelligenceService } from './services/intelligenceService.js';
+import { SupplyChainStore } from './services/store.js';
 import { createStaticSiteRouter } from './staticSite.js';
 
 /** Injected runtime dependencies required by createApp(). */
@@ -79,4 +81,28 @@ export function createApp(deps: AppDeps): Express {
   app.use(createStaticSiteRouter(deps.publicDir));
   app.use(createErrorHandler(deps.logger));
   return app;
+}
+
+let cachedDefaultApp: Express | null = null;
+
+function getOrCreateDefaultApp(): Express {
+  if (!cachedDefaultApp) {
+    const config = loadConfig();
+    const store = SupplyChainStore.createSeeded();
+    const intelligence = new IntelligenceService(store);
+    const advisor = createSupplyAdvisor(store, intelligence, createGeminiClient(config));
+    cachedDefaultApp = createApp({
+      config,
+      logger: createLogger(process.env.NODE_ENV === 'test'),
+      store,
+      intelligence,
+      advisor,
+    });
+  }
+  return cachedDefaultApp;
+}
+
+/** Default Node HTTP / Express handler entrypoint auto-detected by serverless platforms (e.g., Vercel). */
+export default function defaultExpressHandler(req: IncomingMessage, res: ServerResponse): void {
+  getOrCreateDefaultApp()(req, res);
 }
