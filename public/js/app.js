@@ -181,9 +181,12 @@ function createSearchRefresher(ctx) {
     if (timer !== null) {
       ctx.win.clearTimeout(timer);
     }
+    const scheduledPath = ctx.getActivePath();
     timer = ctx.win.setTimeout(() => {
       timer = null;
-      void ctx.renderPath(ctx.getActivePath(), { preserveFocus: true });
+      if (ctx.getActivePath() === scheduledPath) {
+        void ctx.renderPath(scheduledPath, { preserveFocus: true });
+      }
     }, SEARCH_DEBOUNCE_MS);
   };
 }
