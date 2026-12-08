@@ -3,12 +3,26 @@
  * initializes dependencies, starts Express server, and handles SIGTERM/SIGINT gracefully.
  */
 
+import type { Express } from 'express';
 import { createApp } from './app.js';
 import { bootstrapAppDeps } from './bootstrap.js';
 import { loadConfig } from './config.js';
 import { createLogger } from './logger.js';
+import { createSupplyAdvisor } from './services/advisor.js';
+import { createGeminiClient } from './services/gemini.js';
+import { IntelligenceService } from './services/intelligenceService.js';
+import { SupplyChainStore } from './services/store.js';
 
 const EXIT_CODE_ERROR = 1;
+
+function createServerlessApp(): Express {
+  const config = loadConfig();
+  const logger = createLogger();
+  const store = SupplyChainStore.createSeeded();
+  const intelligence = new IntelligenceService(store);
+  const advisor = createSupplyAdvisor(store, intelligence, createGeminiClient(config));
+  return createApp({ config, logger, store, intelligence, advisor });
+}
 
 function loadOptionalEnvFile(): void {
   try {
@@ -47,10 +61,16 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((err: unknown) => {
-  const logger = createLogger();
-  logger.error('server_startup_failed', {
-    code: err instanceof Error ? err.name : 'STARTUP_ERROR',
+const app = process.env.VERCEL ? createServerlessApp() : null;
+
+if (!process.env.VERCEL) {
+  main().catch((err: unknown) => {
+    const logger = createLogger();
+    logger.error('server_startup_failed', {
+      code: err instanceof Error ? err.name : 'STARTUP_ERROR',
+    });
+    process.exit(EXIT_CODE_ERROR);
   });
-  process.exit(EXIT_CODE_ERROR);
-});
+}
+
+export default app;

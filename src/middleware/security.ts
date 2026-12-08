@@ -4,8 +4,8 @@
  */
 
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import rateLimit from 'express-rate-limit';
-import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
+import * as helmetNs from 'helmet';
 import { buildErrorEnvelope, httpStatusForCode } from '../errors.js';
 import { getRequestId } from './requestId.js';
 
@@ -32,7 +32,7 @@ export const PERMISSIONS_POLICY_VALUE = 'camera=(), microphone=(), geolocation=(
 
 /** Creates Helmet security header middleware matching public/_headers. */
 export function createSecurityHeadersMiddleware(): RequestHandler {
-  return helmet({
+  return helmetNs.default({
     contentSecurityPolicy: { useDefaults: false, directives: CSP_DIRECTIVES },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     hsts: { maxAge: HSTS_MAX_AGE_SECONDS, includeSubDomains: true },
@@ -54,7 +54,7 @@ export function createRateLimiter(maxPerMinute: number, scopeLabel: string): Req
     limit: maxPerMinute,
     standardHeaders: true,
     legacyHeaders: false,
-    handler: (_req, res) => {
+    handler: (_req: Request, res: Response) => {
       const requestId = getRequestId(res);
       res
         .status(httpStatusForCode('RATE_LIMITED'))

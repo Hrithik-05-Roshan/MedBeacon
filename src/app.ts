@@ -58,6 +58,7 @@ function mountApiRouters(app: Express, deps: AppDeps): void {
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(requestIdMiddleware);
   app.use(createSecurityHeadersMiddleware());
   app.use(permissionsPolicyMiddleware);
