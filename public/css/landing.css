@@ -149,7 +149,7 @@
   padding: 0 20px;
   border-radius: 999px;
   background: rgb(255 255 255 / 88%);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-input, #8a8a85);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;

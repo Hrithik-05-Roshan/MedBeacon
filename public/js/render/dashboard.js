@@ -31,7 +31,11 @@ function renderPriorityFeed(doc, actions) {
     left.appendChild(el(doc, 'div', { className: 'kpi-meta', text: `${act.subtitle} · ${act.impactSummary}` }));
     li.append(
       left,
-      el(doc, 'a', { className: 'btn-light btn-sm', text: 'Inspect', attrs: { href: safeHttpUrl(act.routePath) } }),
+      el(doc, 'a', {
+        className: 'btn-light btn-sm',
+        text: 'Inspect',
+        attrs: { href: safeHttpUrl(act.routePath), 'aria-label': `Inspect ${act.title}` },
+      }),
     );
     ul.appendChild(li);
   }

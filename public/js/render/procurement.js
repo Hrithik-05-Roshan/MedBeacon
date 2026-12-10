@@ -34,7 +34,11 @@ const PO_NEXT_MAP = {
 function buildRecommendationsTable(doc, opts) {
   const recRows = opts.recs.map((r) => {
     const btn = /** @type {HTMLButtonElement} */ (
-      el(doc, 'button', { className: 'btn-dark btn-sm', text: 'Create Simulated PO', attrs: { type: 'button' } })
+      el(doc, 'button', {
+        className: 'btn-dark btn-sm',
+        text: 'Create Simulated PO',
+        attrs: { type: 'button', 'aria-label': `Create Simulated PO for ${r.medicineId} at ${r.facilityId}` },
+      })
     );
     btn.disabled = !opts.canManage;
     btn.addEventListener('click', () => {
@@ -79,7 +83,11 @@ function buildOrdersTable(doc, opts) {
     const acts = el(doc, 'div', { className: 'toolbar' });
     for (const next of lookup(PO_NEXT_MAP, po.status, [])) {
       const b = /** @type {HTMLButtonElement} */ (
-        el(doc, 'button', { className: 'btn-light btn-sm', text: next, attrs: { type: 'button' } })
+        el(doc, 'button', {
+          className: 'btn-light btn-sm',
+          text: next,
+          attrs: { type: 'button', 'aria-label': `${next} simulated PO ${po.id}` },
+        })
       );
       b.disabled = !opts.canManage;
       b.addEventListener('click', () => {

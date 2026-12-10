@@ -5,6 +5,7 @@
 
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors.js';
+import { SafeIdSchema } from '../domain/apiSchema.js';
 import type { ActorContext } from '../domain/auth.js';
 import { RoleSchema } from '../domain/schema.js';
 import type { TransactionMeta } from '../services/store.js';
@@ -12,10 +13,20 @@ import { getRequestId } from './requestId.js';
 
 const DEFAULT_DEMO_ROLE = 'network_coordinator';
 
+function parseFacilityHeader(req: Request): string | undefined {
+  const rawFacility = req.header('X-Demo-Facility')?.trim();
+  if (!rawFacility) {
+    return undefined;
+  }
+  if (!SafeIdSchema.safeParse(rawFacility).success) {
+    throw new AppError('VALIDATION_ERROR', 'Invalid X-Demo-Facility header value.');
+  }
+  return rawFacility;
+}
+
 /** Parses X-Demo-Role and X-Demo-Facility headers into res.locals.actor. */
 export function simulatedAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
   const rawRole = req.header('X-Demo-Role');
-  const rawFacility = req.header('X-Demo-Facility')?.trim();
   const parsed = RoleSchema.safeParse(rawRole ? rawRole.trim() : DEFAULT_DEMO_ROLE);
 
   if (!parsed.success) {
@@ -23,12 +34,14 @@ export function simulatedAuthMiddleware(req: Request, res: Response, next: NextF
     return;
   }
 
-  const actor: ActorContext = {
-    role: parsed.data,
-    ...(rawFacility && rawFacility.length > 0 ? { facilityId: rawFacility } : {}),
-  };
-  res.locals.actor = actor;
-  next();
+  try {
+    const facilityId = parseFacilityHeader(req);
+    const actor: ActorContext = { role: parsed.data, ...(facilityId ? { facilityId } : {}) };
+    res.locals.actor = actor;
+    next();
+  } catch (err) {
+    next(err);
+  }
 }
 
 /** Retrieves the resolved simulated ActorContext for the current request. */

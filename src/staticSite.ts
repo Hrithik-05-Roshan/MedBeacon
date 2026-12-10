@@ -25,6 +25,7 @@ export function createStaticSiteRouter(publicDir: string = path.resolve(process.
 
   router.use(
     express.static(publicDir, {
+      dotfiles: 'deny',
       etag: true,
       index: ['index.html'],
       setHeaders: (res, filePath) => {

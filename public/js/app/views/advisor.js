@@ -112,7 +112,9 @@ export async function renderAdvisorRoute(ctx) {
       'Natural-language and structured intelligence strictly grounded in verified server computations',
     ),
   );
-  const outputSlot = el(doc, 'div');
+  const outputSlot = el(doc, 'div', {
+    attrs: { role: 'region', 'aria-live': 'polite', 'aria-label': 'Advisor response' },
+  });
   viewEl.append(buildAdvisorForm(ctx, outputSlot), outputSlot);
 
   const initial = /** @type {import('../contextTypes.js').AdvisorQueryResponse} */ (

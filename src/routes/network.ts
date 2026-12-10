@@ -5,7 +5,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
-import { ALLOWED_HORIZONS, type HorizonDays } from '../domain/apiSchema.js';
+import { ALLOWED_HORIZONS, OptionalFilterIdSchema, SafeIdSchema, type HorizonDays } from '../domain/apiSchema.js';
 import { UrgencyTierSchema } from '../domain/schema.js';
 import type { IntelligenceService } from '../services/intelligenceService.js';
 import type { SupplyChainStore } from '../services/store.js';
@@ -25,14 +25,14 @@ const HorizonQuerySchema = z.object({
 });
 
 const ForecastsQuerySchema = HorizonQuerySchema.extend({
-  facilityId: z.string().trim().optional(),
-  medicineId: z.string().trim().optional(),
+  facilityId: OptionalFilterIdSchema,
+  medicineId: OptionalFilterIdSchema,
   urgency: UrgencyTierSchema.optional(),
 });
 
 const ExpiryQuerySchema = z.object({
   windowDays: z.coerce.number().int().min(1).max(MAX_EXPIRY_WINDOW).default(DEFAULT_EXPIRY_WINDOW),
-  facilityId: z.string().trim().optional(),
+  facilityId: OptionalFilterIdSchema,
   includeExpired: z
     .enum(['true', 'false'])
     .default('true')
@@ -65,7 +65,7 @@ function handleFacilityDetail(
   req: Request,
   res: Response,
 ): void {
-  const id = String(req.params.id);
+  const id = SafeIdSchema.parse(req.params.id);
   const snap = intelligence.getSnapshot(DEFAULT_HORIZON);
   const dataset = store.getSnapshot();
   const health = snap.facilityHealth.find((f) => f.facility.id === id);

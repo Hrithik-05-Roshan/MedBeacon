@@ -41,6 +41,18 @@ function assertUniqueLabelsAndCaptions(doc: Document): void {
   }
 }
 
+function assertUniqueActionNames(doc: Document): void {
+  const seenNames = new Set<string>();
+  const controls = doc.querySelectorAll('tbody button, tbody a.btn-light, .action-feed a.btn-light');
+  for (const control of controls) {
+    const visibleText = control.textContent.trim();
+    const accessibleName = (control.getAttribute('aria-label') ?? visibleText).trim();
+    expect(accessibleName.toLowerCase().startsWith(visibleText.toLowerCase())).toBe(true);
+    expect(seenNames.has(accessibleName)).toBe(false);
+    seenNames.add(accessibleName);
+  }
+}
+
 describe('Accessibility Form Labels, Table Captions, Focus Restoration & Live Search', () => {
   it('enforces unique label associations, table captions, Escape focus restoration, and non-stealing live search', async () => {
     const html = await fs.readFile(path.resolve(process.cwd(), 'public/app.html'), 'utf8');
@@ -53,10 +65,26 @@ describe('Accessibility Form Labels, Table Captions, Focus Restoration & Live Se
     const ws = initWorkspace(doc, dom.window as unknown as Window);
     await ws.ready;
 
-    for (const route of ['/app', '/app/forecasts', '/app/inventory', '/app/expiry', '/app/simulate', '/app/reports']) {
+    for (const route of [
+      '/app',
+      '/app/forecasts',
+      '/app/inventory',
+      '/app/expiry',
+      '/app/redistribution',
+      '/app/procurement',
+      '/app/advisor',
+      '/app/simulate',
+      '/app/reports',
+    ]) {
       await ws.navigate(route);
       assertUniqueLabelsAndCaptions(doc);
+      assertUniqueActionNames(doc);
     }
+
+    await ws.navigate('/app/advisor');
+    expect(doc.querySelector('[aria-live="polite"][aria-label="Advisor response"]')).not.toBeNull();
+    await ws.navigate('/app/simulate');
+    expect(doc.querySelector('[aria-live="polite"][aria-label="Simulation results"]')).not.toBeNull();
 
     const brandBtn = doc.getElementById('brand-btn') as HTMLButtonElement;
     const quickSettings = doc.getElementById('quick-settings');

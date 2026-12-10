@@ -7,7 +7,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { AppError } from '../errors.js';
+import { AppError, isEnoentError } from '../errors.js';
 import { createSeedDataset } from '../data/seedDataset.js';
 import { SupplyChainDatasetSchema, type AuditLogEntry, type Role, type SupplyChainDataset } from '../domain/schema.js';
 
@@ -88,8 +88,7 @@ export class SupplyChainStore {
       const parsed = SupplyChainDatasetSchema.parse(JSON.parse(raw));
       return new SupplyChainStore(parsed, options);
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'ENOENT') {
+      if (isEnoentError(error)) {
         const seeded = SupplyChainStore.createSeeded(options);
         await writeAtomicJson(options.dataFilePath, seeded.getSnapshot());
         return seeded;

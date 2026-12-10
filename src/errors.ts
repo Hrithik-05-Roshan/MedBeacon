@@ -89,3 +89,8 @@ export function buildErrorEnvelope(
     : { code, message, requestId };
   return { error: payload };
 }
+
+/** Returns true when an unknown error value carries an ENOENT filesystem error code. */
+export function isEnoentError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === 'ENOENT';
+}

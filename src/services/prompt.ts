@@ -9,6 +9,7 @@ import type { NetworkIntelligenceSnapshot } from '../domain/intelligenceTypes.js
 const MAX_CONTEXT_ROWS = 12;
 const MIN_PRINTABLE_ASCII = 32;
 const DEL_CHAR_CODE = 127;
+const SAFE_APP_ROUTE_RE = /^\/app(?:\/[A-Za-z0-9._-]+)*(?:\?[A-Za-z0-9_=&%-]+)?$/;
 
 const INJECTION_PATTERNS: readonly RegExp[] = [
   /ignore\s+(all\s+)?previous\s+instructions/i,
@@ -122,7 +123,7 @@ function collectAdvisorText(output: AdvisorOutput): string {
 }
 
 function isSafeAppRoute(routePath: string): boolean {
-  return routePath.startsWith('/app') && !routePath.startsWith('//');
+  return SAFE_APP_ROUTE_RE.test(routePath);
 }
 
 /** Verifies every numeric token in LLM output appears in ground-truth context and checks clinical safety. */

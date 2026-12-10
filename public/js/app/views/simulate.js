@@ -112,7 +112,9 @@ export async function renderSimulateRoute(ctx) {
     ),
   );
 
-  const outputSlot = el(doc, 'div');
+  const outputSlot = el(doc, 'div', {
+    attrs: { role: 'region', 'aria-live': 'polite', 'aria-label': 'Simulation results' },
+  });
   /** @param {Record<string, unknown>} overrides */
   const runSim = async (overrides) => {
     try {

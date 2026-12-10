@@ -5,7 +5,12 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors.js';
-import { ProposeTransferRequestSchema, TransitionTransferRequestSchema } from '../domain/apiSchema.js';
+import {
+  OptionalFilterIdSchema,
+  ProposeTransferRequestSchema,
+  SafeIdSchema,
+  TransitionTransferRequestSchema,
+} from '../domain/apiSchema.js';
 import { assertCanProposeTransfer, assertCanTransitionTransfer } from '../domain/auth.js';
 import { TransferStatusSchema } from '../domain/schema.js';
 import { applyTransferTransition, proposeTransferDraft } from '../domain/transferWorkflow.js';
@@ -18,7 +23,7 @@ const HTTP_CREATED = 201;
 
 const RedistributionQuerySchema = z.object({
   status: TransferStatusSchema.optional(),
-  medicineId: z.string().trim().optional(),
+  medicineId: OptionalFilterIdSchema,
 });
 
 function handleGetRedistribution(intelligence: IntelligenceService, req: Request, res: Response): void {
@@ -59,7 +64,7 @@ async function handlePropose(store: SupplyChainStore, req: Request, res: Respons
 }
 
 async function handleTransition(store: SupplyChainStore, req: Request, res: Response): Promise<void> {
-  const transferId = String(req.params.id);
+  const transferId = SafeIdSchema.parse(req.params.id);
   const body = TransitionTransferRequestSchema.parse(req.body);
   const actor = getActor(res);
 

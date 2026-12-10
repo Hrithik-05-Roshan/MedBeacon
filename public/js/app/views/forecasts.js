@@ -42,7 +42,11 @@ function buildSelectControl(doc, cfg) {
  */
 function buildForecastTable(doc, filtered, onSelect) {
   const rows = filtered.map((f) => {
-    const inspectBtn = el(doc, 'button', { className: 'btn-light btn-sm', text: 'Inspect', attrs: { type: 'button' } });
+    const inspectBtn = el(doc, 'button', {
+      className: 'btn-light btn-sm',
+      text: 'Inspect',
+      attrs: { type: 'button', 'aria-label': `Inspect ${f.facilityId} ${f.medicineId}` },
+    });
     inspectBtn.addEventListener('click', () => {
       onSelect(`${f.facilityId}::${f.medicineId}`);
     });

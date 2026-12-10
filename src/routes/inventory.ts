@@ -35,6 +35,13 @@ function createBatchRecord(
   referenceDate: string,
   storageClass: InventoryBatch['storageClass'],
 ): InventoryBatch {
+  const receivedDate = row.receivedDate ?? referenceDate;
+  if (receivedDate > referenceDate || receivedDate > row.expiryDate) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      `Batch ${row.lotNumber} receivedDate '${receivedDate}' cannot exceed referenceDate or expiryDate.`,
+    );
+  }
   return {
     id: `${idPrefix}${crypto.randomUUID().slice(0, SHORT_ID_LEN).toUpperCase()}`,
     lotNumber: row.lotNumber,
@@ -43,7 +50,7 @@ function createBatchRecord(
     quantityOnHand: row.quantityOnHand,
     reservedQuantity: 0,
     expiryDate: row.expiryDate,
-    receivedDate: row.receivedDate ?? referenceDate,
+    receivedDate,
     storageClass,
     status: row.status,
   };

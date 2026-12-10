@@ -7,6 +7,7 @@ import type { Express } from 'express';
 import { createApp } from './app.js';
 import { bootstrapAppDeps } from './bootstrap.js';
 import { loadConfig } from './config.js';
+import { isEnoentError } from './errors.js';
 import { createLogger } from './logger.js';
 import { createSupplyAdvisor } from './services/advisor.js';
 import { createGeminiClient } from './services/gemini.js';
@@ -28,8 +29,7 @@ function loadOptionalEnvFile(): void {
   try {
     process.loadEnvFile();
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code !== 'ENOENT') {
+    if (!isEnoentError(err)) {
       throw err;
     }
   }

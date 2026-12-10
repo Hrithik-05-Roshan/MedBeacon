@@ -6,7 +6,11 @@ import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import type { z } from 'zod';
 import { AppError } from '../errors.js';
-import { CreatePurchaseOrderRequestSchema, TransitionPurchaseOrderRequestSchema } from '../domain/apiSchema.js';
+import {
+  CreatePurchaseOrderRequestSchema,
+  SafeIdSchema,
+  TransitionPurchaseOrderRequestSchema,
+} from '../domain/apiSchema.js';
 import { assertCanManageProcurement } from '../domain/auth.js';
 import { addDays } from '../domain/dates.js';
 import type { PurchaseOrder, PurchaseOrderStatus, Role, SupplyChainDataset } from '../domain/schema.js';
@@ -119,7 +123,7 @@ async function handleCreatePo(store: SupplyChainStore, req: Request, res: Respon
 }
 
 async function handleTransitionPo(store: SupplyChainStore, req: Request, res: Response): Promise<void> {
-  const poId = String(req.params.id);
+  const poId = SafeIdSchema.parse(req.params.id);
   const body = TransitionPurchaseOrderRequestSchema.parse(req.body);
   const actor = getActor(res);
   assertCanManageProcurement(actor);

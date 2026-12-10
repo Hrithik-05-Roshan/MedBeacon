@@ -88,10 +88,14 @@ export function addGridAxes(doc, svg, maxVal) {
  * @param {string} title
  * @param {string[]} headers
  * @param {string[][]} tableRows
+ * @param {string} tableId
  * @returns {HTMLElement}
  */
-function buildChartDataTable(doc, title, headers, tableRows) {
-  const tableWrap = el(doc, 'div', { className: 'table-scroll', attrs: { hidden: '' } });
+function buildChartDataTable(doc, title, headers, tableRows, tableId) {
+  const tableWrap = el(doc, 'div', {
+    className: 'table-scroll',
+    attrs: { id: tableId, tabindex: '0', hidden: '' },
+  });
   const table = el(doc, 'table', { className: 'data-table' });
   const caption = el(doc, 'caption', { className: 'sr-only', text: `${title} data table` });
   const thead = el(doc, 'thead');
@@ -123,10 +127,16 @@ export function wrapAccessibleChart(doc, cfg) {
   const card = el(doc, 'section', { className: 'panel-card' });
   const head = el(doc, 'div', { className: 'chart-head' });
   head.appendChild(el(doc, 'h2', { text: cfg.title }));
+  const tableId = nextChartId('chart-table');
   const toggleBtn = el(doc, 'button', {
     className: 'btn-secondary btn-sm',
     text: 'View as data table',
-    attrs: { type: 'button', 'aria-pressed': 'false' },
+    attrs: {
+      type: 'button',
+      'aria-pressed': 'false',
+      'aria-expanded': 'false',
+      'aria-controls': tableId,
+    },
   });
   head.appendChild(toggleBtn);
   card.appendChild(head);
@@ -138,7 +148,7 @@ export function wrapAccessibleChart(doc, cfg) {
     legend.appendChild(el(doc, 'span', { className: item.className, text: item.label }));
   }
   chartBox.appendChild(legend);
-  const tableWrap = buildChartDataTable(doc, cfg.title, cfg.headers, cfg.tableRows);
+  const tableWrap = buildChartDataTable(doc, cfg.title, cfg.headers, cfg.tableRows, tableId);
   card.append(chartBox, tableWrap);
 
   toggleBtn.addEventListener('click', () => {
@@ -146,6 +156,7 @@ export function wrapAccessibleChart(doc, cfg) {
     tableWrap.hidden = !showTable;
     chartBox.hidden = showTable;
     toggleBtn.setAttribute('aria-pressed', showTable ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-expanded', showTable ? 'true' : 'false');
     toggleBtn.textContent = showTable ? 'View as chart' : 'View as data table';
   });
   return card;

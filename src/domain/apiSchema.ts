@@ -20,6 +20,18 @@ const HORIZON_THIRTY = 30;
 const HORIZON_SIXTY = 60;
 const HORIZON_NINETY = 90;
 
+/** Strict identifier validator for path params and entity IDs. */
+export const SafeIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9._-]{1,64}$/);
+
+/** Optional query-string filter ID allowing empty string (normalized to undefined). */
+export const OptionalFilterIdSchema = z
+  .union([SafeIdSchema, z.literal('')])
+  .optional()
+  .transform((v) => (v === '' ? undefined : v));
+
 /** Allowed forecast horizon lengths in days. */
 export const ALLOWED_HORIZONS = [HORIZON_FOURTEEN, HORIZON_THIRTY, HORIZON_SIXTY, HORIZON_NINETY] as const;
 

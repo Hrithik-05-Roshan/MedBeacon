@@ -89,7 +89,14 @@ export function renderForecastInspector(doc, item) {
 function buildCandidatesTable(doc, candidates, canPropose, onPropose) {
   const rows = candidates.map((c) => {
     const btn = /** @type {HTMLButtonElement} */ (
-      el(doc, 'button', { className: 'btn-dark btn-sm', text: 'Propose Transfer', attrs: { type: 'button' } })
+      el(doc, 'button', {
+        className: 'btn-dark btn-sm',
+        text: 'Propose Transfer',
+        attrs: {
+          type: 'button',
+          'aria-label': `Propose Transfer ${c.medicineId} from ${c.sourceFacilityId} to ${c.destinationFacilityId} lot ${c.lotNumber}`,
+        },
+      })
     );
     btn.disabled = !canPropose;
     btn.addEventListener('click', () => {
@@ -130,8 +137,13 @@ function buildTransfersTable(doc, transfers, canApprove, onTransition) {
   const rows = transfers.map((tr) => {
     const acts = el(doc, 'div', { className: 'toolbar' });
     for (const next of lookup(TRANSFER_NEXT_MAP, tr.status, [])) {
+      const actionLabel = next.replace('_', ' ');
       const b = /** @type {HTMLButtonElement} */ (
-        el(doc, 'button', { className: 'btn-light btn-sm', text: next.replace('_', ' '), attrs: { type: 'button' } })
+        el(doc, 'button', {
+          className: 'btn-light btn-sm',
+          text: actionLabel,
+          attrs: { type: 'button', 'aria-label': `${actionLabel} transfer ${tr.id}` },
+        })
       );
       b.disabled = next === 'approved' && !canApprove;
       b.addEventListener('click', () => {

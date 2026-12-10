@@ -5,6 +5,7 @@
 
 const FORMULA_CHARS = new Set(['=', '+', '-', '@', '\t', '\r', '\n']);
 const PCT_SCALE = 100;
+const SAFE_LOCAL_PATH_RE = /^\/(?![/\\])/;
 
 /**
  * Checks whether val is a non-null plain object record.
@@ -86,7 +87,7 @@ export function percent(ratio) {
  */
 export function safeHttpUrl(url) {
   const trimmed = url.trim();
-  if (trimmed.startsWith('/')) {
+  if (SAFE_LOCAL_PATH_RE.test(trimmed)) {
     return trimmed;
   }
   try {

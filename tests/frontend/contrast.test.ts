@@ -101,6 +101,8 @@ describe('Design System WCAG 2.2 AA Contrast & Token Ownership', () => {
 
     // WCAG 1.4.11 UI border and focus ring >= 3:1
     expect(contrastRatio(getHex('--border-input'), getHex('--surface'))).toBeGreaterThanOrEqual(3.0);
+    expect(contrastRatio(getHex('--line-strong'), getHex('--surface'))).toBeGreaterThanOrEqual(3.0);
+    expect(contrastRatio(getHex('--line-strong'), getHex('--surface-2'))).toBeGreaterThanOrEqual(3.0);
     expect(contrastRatio(getHex('--focus'), getHex('--surface'))).toBeGreaterThanOrEqual(3.0);
   });
 });

@@ -36,9 +36,14 @@ describe('CSP-Safe SVG Charts & Accessible Data Table Toggles', () => {
       throw new Error('Missing chart toggle or table container');
     }
     expect(tableWrap.hidden).toBe(true);
+    expect(tableWrap.id).toMatch(/^chart-table-\d+$/);
+    expect(tableWrap.getAttribute('tabindex')).toBe('0');
+    expect(toggle.getAttribute('aria-controls')).toBe(tableWrap.id);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
     expect(tableWrap.hidden).toBe(false);
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
     const mutableTimeline = structuredClone([...snap.timeline]) as unknown as DashboardResponse['timeline'];
     const tlCard = renderTimelineBarChart(doc, 'Network 30d Timeline', mutableTimeline);
