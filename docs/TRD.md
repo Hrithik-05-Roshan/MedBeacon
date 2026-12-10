@@ -13,6 +13,12 @@
 - `SupplyChainStore` serializes all mutations through an internal promise queue (`runTransaction`), validates batch non-negativity and `reservedQuantity <= quantityOnHand`, appends an `AuditLogEntry`, optionally atomically persists JSON via temp-write + `fs.rename` (`DATA_FILE_PATH`), and increments `version`.
 - `IntelligenceService` caches `NetworkIntelligenceSnapshot` keyed by `(store.version, horizonDays)`.
 
-## 3. Canonical Error Envelope (`src/errors.ts`)
+## 3. Canonical Error Envelope & Guard Helpers (`src/errors.ts`)
 
-All `/api/*` errors return `{ "error": { "code", "message", "requestId", "details"? } }` with HTTP status mapped cleanly (`400`, `401`, `403`, `404`, `409`, `413`, `429`, `500`, `503`, `504`).
+All `/api/*` errors return `{ "error": { "code", "message", "requestId", "details"? } }` with HTTP status mapped cleanly (`400`, `401`, `403`, `404`, `409`, `413`, `429`, `500`, `503`, `504`). Low-level filesystem probes (`server.ts`, `store.ts`) use typed narrowing (`isEnoentError(err: unknown)`) rather than unchecked casts.
+
+## 4. Cross-Cutting Engineering Pillars
+
+- **Code Quality**: [docs/CODE_QUALITY.md](CODE_QUALITY.md) (ESLint complexity thresholds, TypeScript/`checkJs` rules, 0-cycle module verification, Vitest 99%/98% gates, CI & Husky workflows).
+- **Security**: [SECURITY.md](../SECURITY.md) & [docs/SECURITY.md](SECURITY.md) (RBAC scoping, `SafeIdSchema` / `OptionalFilterIdSchema` validation, CSP/Helmet sync, `dotfiles: 'deny'`, open-redirect blocking, CSV formula escaping, and LLM prompt guardrails).
+- **Accessibility**: [docs/ACCESSIBILITY.md](ACCESSIBILITY.md) (WCAG 2.2 AA landmarks, keyboard & `inert` drawer trapping, contextual `aria-label` naming, `aria-live="polite"` output regions, SVG data-table disclosures, and automated `axe-core` + contrast checks).

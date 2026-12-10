@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 — 2026-12-10
+
+- **Security Hardening**: Validated `X-Demo-Facility` header (`SafeIdSchema`), `:id` route parameters, and optional query filters (`OptionalFilterIdSchema`); enforced `receivedDate <= referenceDate` and `receivedDate <= expiryDate` batch invariants; tightened `safeHttpUrl` and `isSafeAppRoute` open-redirect/traversal checks; and enforced `dotfiles: 'deny'` in static serving.
+- **WCAG 2.2 AA Accessibility**: Added contextual `aria-label` names starting with visible labels on repeated table/feed controls, added `aria-live="polite"` status regions in Advisor and Simulator views, wired `aria-controls`/`aria-expanded`/`tabindex="0"` on chart data-table toggles, raised UI border contrast (`--line-strong: #8a8a85`, interactive landing control borders), and expanded regression assertions.
+- **Code Quality & Documentation**: Replaced `NodeJS.ErrnoException` type assertions with typed guard `isEnoentError`, removed redundant header length branch in `auth.ts`, added [docs/CODE_QUALITY.md](docs/CODE_QUALITY.md), and expanded [SECURITY.md](SECURITY.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/TRD.md](docs/TRD.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [README.md](README.md).
+
 ## 1.0.0 — 2026-12-08
 
 - Initial release of **MedBeacon — Predictive Medicine Supply Intelligence**.
