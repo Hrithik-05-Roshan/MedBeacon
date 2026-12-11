@@ -10,8 +10,6 @@ import { initWorkspace } from '../../public/js/app.js';
 import { clearFieldError, setFieldError } from '../../public/js/app/status.js';
 import { createAppState } from '../../public/js/app/state.js';
 import { byId, el } from '../../public/js/dom.js';
-import { initSkyCanvas } from '../../public/js/landing/clouds.js';
-import { initHeroCollapse } from '../../public/js/landing/hero.js';
 import { initFeatureTabs } from '../../public/js/landing/tabs.js';
 import { renderSimulationResults } from '../../public/js/render/advisorSim.js';
 import { renderForecastTrajectoryChart, renderTimelineBarChart } from '../../public/js/render/charts.js';
@@ -67,88 +65,12 @@ async function waitForMatch(check: () => boolean, timeoutMs = 5000): Promise<voi
   }
 }
 
-const BASE_GL = {
-  VERTEX_SHADER: 1,
-  FRAGMENT_SHADER: 2,
-  COMPILE_STATUS: 3,
-  LINK_STATUS: 4,
-  createShader: () => ({}),
-  shaderSource: () => undefined,
-  compileShader: () => undefined,
-  getShaderParameter: () => true,
-  deleteShader: () => undefined,
-};
-
 describe('Final Frontend Branch Closure Pass', () => {
-  it('covers clouds createProgram null, LINK_STATUS false, missing IO, and aborted frame callback', () => {
-    const c = { width: 100, height: 100, clientWidth: 120, clientHeight: 80 } as unknown as HTMLCanvasElement;
-    const ac = new AbortController();
-    const minWin = { matchMedia: () => ({ matches: false }) } as unknown as Window;
-
-    c.getContext = (() => ({ ...BASE_GL, createProgram: () => null })) as unknown as typeof c.getContext;
-    expect(initSkyCanvas(c, minWin, ac.signal)).toEqual({ active: false });
-
-    c.getContext = (() => ({
-      ...BASE_GL,
-      createProgram: () => ({}),
-      attachShader: () => undefined,
-      linkProgram: () => undefined,
-      getProgramParameter: () => false,
-      deleteProgram: () => undefined,
-    })) as unknown as typeof c.getContext;
-    expect(initSkyCanvas(c, minWin, ac.signal)).toEqual({ active: false });
-
-    const rafCallbacks: FrameRequestCallback[] = [];
-    const activeGl = {
-      ...BASE_GL,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createProgram: () => ({}),
-      attachShader: () => undefined,
-      linkProgram: () => undefined,
-      getProgramParameter: () => true,
-      deleteProgram: () => undefined,
-      createBuffer: () => ({}),
-      bindBuffer: () => undefined,
-      bufferData: () => undefined,
-      getAttribLocation: () => 0,
-      enableVertexAttribArray: () => undefined,
-      vertexAttribPointer: () => undefined,
-      useProgram: () => undefined,
-      getUniformLocation: () => ({}),
-      viewport: () => undefined,
-      uniform1f: () => undefined,
-      drawArrays: () => undefined,
-    };
-    c.getContext = (() => activeGl) as unknown as typeof c.getContext;
-    const ac2 = new AbortController();
-    const noIoWin = {
-      matchMedia: () => ({ matches: false }),
-      requestAnimationFrame: (cb: FrameRequestCallback) => {
-        rafCallbacks.push(cb);
-        return rafCallbacks.length;
-      },
-      cancelAnimationFrame: () => undefined,
-    } as unknown as Window;
-    expect(initSkyCanvas(c, noIoWin, ac2.signal).active).toBe(true);
-    ac2.abort();
-    rafCallbacks[0]?.(50);
-  });
-
-  it('covers feature tabs empty/click/unknown-key, hero scroll restore & dom/status edges', () => {
+  it('covers feature tabs empty/click/unknown-key & dom/status edges', () => {
     const dom = new JSDOM(
-      '<!doctype html><body><div id="hero"></div><div id="tl"><button role="tab">T0</button><button role="tab" aria-controls="p1">T1</button></div><div id="p1"></div><button id="pb">Pause</button><input id="f" /><p id="e"></p></body>',
+      '<!doctype html><body><div id="tl"><button role="tab">T0</button><button role="tab" aria-controls="p1">T1</button></div><div id="p1"></div><button id="pb">Pause</button><input id="f" /><p id="e"></p></body>',
     );
     const doc = dom.window.document;
-    Object.defineProperty(dom.window, 'requestAnimationFrame', {
-      value: (cb: FrameRequestCallback) => {
-        cb(16);
-        return 1;
-      },
-      configurable: true,
-    });
     const ac = new dom.window.AbortController();
     initFeatureTabs(el(doc, 'div'), el(doc, 'button'), doc, dom.window as unknown as Window, ac.signal);
 
@@ -162,14 +84,6 @@ describe('Final Frontend Branch Closure Pass', () => {
     pb.click();
     pb.click();
     expect(pb.getAttribute('aria-pressed')).toBe('false');
-
-    const hero = byId(doc, 'hero');
-    Object.defineProperty(dom.window, 'scrollY', { value: 200, configurable: true });
-    initHeroCollapse(hero, dom.window as unknown as Window, ac.signal);
-    Object.defineProperty(dom.window, 'scrollY', { value: 0, configurable: true });
-    dom.window.dispatchEvent(new dom.window.Event('scroll'));
-    vi.advanceTimersByTime(60);
-    expect(hero.classList.contains('is-scrolled')).toBe(false);
     vi.useRealTimers();
     ac.abort();
 
@@ -276,7 +190,7 @@ describe('Final Frontend Branch Closure Pass', () => {
     await waitForMatch(() => (doc.getElementById('inv-fac') as HTMLSelectElement | null)?.value === 'FAC-A');
 
     await ws.navigate('/app/facilities/FAC-E');
-    expect(doc.body.textContent).toContain('Disabled');
+    expect(doc.body.textContent).toContain('Ambient only');
     await ws.navigate('/app/expiry?facility=FAC-B');
     const search = doc.getElementById('search') as HTMLInputElement;
     search.value = 'lot';
@@ -289,15 +203,15 @@ describe('Final Frontend Branch Closure Pass', () => {
 
     await ws.navigate('/app/redistribution');
     [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Propose Transfer')?.click();
-    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'under review'));
-    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'under review')?.click();
+    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'Review'));
+    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Review')?.click();
     await waitForMatch(() => !doc.getElementById('error')?.hidden);
     doc.getElementById('error-dismiss-btn')?.click();
 
     await ws.navigate('/app/procurement');
-    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Simulated PO')?.click();
-    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'submitted'));
-    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'submitted')?.click();
+    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Order Draft')?.click();
+    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'Submit order'));
+    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Submit order')?.click();
     await waitForMatch(() => !doc.getElementById('error')?.hidden);
     ws.dispose();
   }, 15_000);

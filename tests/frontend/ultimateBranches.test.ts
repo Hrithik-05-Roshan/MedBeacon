@@ -11,8 +11,6 @@ import { setFieldError } from '../../public/js/app/status.js';
 import { initWorkspace } from '../../public/js/app.js';
 import { byId, el, svgEl } from '../../public/js/dom.js';
 import { initLanding } from '../../public/js/landing.js';
-import { initSkyCanvas } from '../../public/js/landing/clouds.js';
-import { initHeroCollapse } from '../../public/js/landing/hero.js';
 import { renderAdvisorAnswer } from '../../public/js/render/advisorSim.js';
 import { renderForecastTrajectoryChart } from '../../public/js/render/charts.js';
 import { list, sanitizeCsvCell } from '../../public/js/safe.js';
@@ -84,73 +82,16 @@ describe('Ultimate Frontend Branch Closure', () => {
     expect(adv.querySelector('a')).toBeNull();
   });
 
-  it('covers global AbortController fallback, clouds no-getContext/zero dim, hero double-scroll & auto-boot', async () => {
-    const dom = new JSDOM('<!doctype html><body><div id="hero"></div><main id="main"></main></body>');
+  it('covers global AbortController fallback & landing auto-boot', async () => {
+    const dom = new JSDOM('<!doctype html><body><main id="main"></main></body>');
     const doc = dom.window.document;
-    const ac = new dom.window.AbortController();
     const fakeNoAcWin = {
       location: { pathname: '/', search: '' },
       matchMedia: () => ({ matches: false }),
-      requestAnimationFrame: vi.fn().mockReturnValue(1),
-      cancelAnimationFrame: vi.fn(),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     } as unknown as Window;
     initLanding(doc, fakeNoAcWin).dispose();
-
-    const cCanvas = { width: 50, height: 50, clientWidth: 0, clientHeight: 0 } as unknown as HTMLCanvasElement;
-    expect(initSkyCanvas(cCanvas, fakeNoAcWin, ac.signal)).toEqual({ active: false });
-
-    const glCtx = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createShader: () => ({}),
-      shaderSource: () => undefined,
-      compileShader: () => undefined,
-      getShaderParameter: () => true,
-      createProgram: () => ({}),
-      attachShader: () => undefined,
-      linkProgram: () => undefined,
-      getProgramParameter: () => true,
-      useProgram: () => undefined,
-      createBuffer: () => ({}),
-      bindBuffer: () => undefined,
-      bufferData: () => undefined,
-      getAttribLocation: () => 0,
-      enableVertexAttribArray: () => undefined,
-      vertexAttribPointer: () => undefined,
-      getUniformLocation: () => ({}),
-      viewport: () => undefined,
-      uniform1f: () => undefined,
-      drawArrays: () => undefined,
-    };
-    const glWin = {
-      requestAnimationFrame: () => 9,
-      cancelAnimationFrame: () => undefined,
-    } as unknown as Window;
-    const glCanvas = {
-      width: 0,
-      height: 0,
-      clientWidth: 0,
-      clientHeight: 0,
-      getContext: () => glCtx,
-    } as unknown as HTMLCanvasElement;
-    const glAc = new dom.window.AbortController();
-    expect(initSkyCanvas(glCanvas, glWin, glAc.signal)).toEqual({ active: true });
-    glAc.abort();
-    const hero = byId(doc, 'hero');
-    Object.defineProperty(dom.window, 'requestAnimationFrame', { value: () => 1, configurable: true });
-    Object.defineProperty(dom.window, 'scrollY', { value: 200, configurable: true });
-    initHeroCollapse(hero, dom.window as unknown as Window, ac.signal);
-    dom.window.dispatchEvent(new dom.window.Event('scroll'));
-    dom.window.dispatchEvent(new dom.window.Event('scroll'));
-    ac.abort();
 
     const bootDom = new JSDOM('<!doctype html><body><div id="hero-frame"></div><main id="main"></main></body>');
     Object.assign(globalThis, { document: bootDom.window.document, window: bootDom.window });
@@ -204,7 +145,7 @@ describe('Ultimate Frontend Branch Closure', () => {
 
     await ws.navigate('/app/procurement');
     const poBtnDis = [...doc.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Create Simulated PO',
+      (b) => b.textContent === 'Create Order Draft',
     );
     expect(poBtnDis?.disabled).toBe(true);
 
@@ -226,7 +167,7 @@ describe('Ultimate Frontend Branch Closure', () => {
     await new Promise((r) => setTimeout(r, 5));
     const nav2 = ws.navigate('/app/inventory');
     await Promise.allSettled([nav1, nav2]);
-    expect(doc.body.textContent).toContain('MED-X');
+    expect(doc.body.textContent).toContain('Ceftriaxone 1g Vial');
     ws.dispose();
   });
 });

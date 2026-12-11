@@ -1,24 +1,24 @@
 :root {
   --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --surface-sunken: #f4f4f3;
-  --side: #f9f9f8;
-  --line-strong: #8a8a85;
-  --border-input: #8a8a85;
-  --dark: #151515;
-  --dark-hover: #000000;
+  --surface-sunken: #f8fafc;
+  --side: #ffffff;
+  --line-strong: #64748b;
+  --border-input: #64748b;
+  --dark: #0f172a;
+  --dark-hover: #1e293b;
   --on-dark: #ffffff;
-  --focus-ring: #dbe6fb;
+  --focus-ring: #dbeafe;
 
   --ok-fg: #067647;
   --ok-bg: #ecfdf3;
-  --info-fg: #175cd3;
-  --info-bg: #eff8ff;
+  --info-fg: #1d4ed8;
+  --info-bg: #eff6ff;
   --warn-fg: #b54708;
   --warn-bg: #fffaeb;
   --danger-fg: #b42318;
   --danger-bg: #fef3f2;
-  --neutral-fg: #333331;
-  --neutral-bg: #f2f2f0;
+  --neutral-fg: #334155;
+  --neutral-bg: #f1f5f9;
 
   --sev-critical-fg: #b42318;
   --sev-critical-bg: #fee4e2;
@@ -33,55 +33,41 @@
   --sev-low-bg: #dcfae6;
   --sev-low-tint: #75e0a7;
 
-  --sky: rgb(127 176 220 / 22%);
-  --peach: rgb(255 196 160 / 55%);
-  --rose: rgb(255 150 180 / 50%);
-  --butter: rgb(255 226 150 / 55%);
-  --dots: rgb(226 110 140 / 38%);
-
-  --series-observed: #0d0d0d;
-  --series-forecast: #175cd3;
-  --series-band: rgb(23 92 211 / 12%);
+  --series-observed: #0f172a;
+  --series-forecast: #1d4ed8;
+  --series-band: rgb(29 78 216 / 12%);
   --series-safety: #b54708;
   --series-expiry: #b42318;
   --series-intervention: #067647;
 
-  --shadow-xs: 0 1px 2px rgb(20 20 20 / 6%);
-  --shadow-sm: 0 1px 2px rgb(20 20 20 / 5%), 0 2px 8px rgb(20 20 20 / 5%);
-  --shadow-md: 0 2px 4px rgb(20 20 20 / 4%), 0 10px 30px rgb(20 20 20 / 8%);
-  --shadow-lg: 0 24px 60px -12px rgb(20 20 20 / 22%);
+  --shadow-xs: 0 1px 2px rgb(15 23 42 / 5%);
+  --shadow-sm: 0 1px 3px rgb(15 23 42 / 7%);
+  --shadow-md: 0 4px 12px rgb(15 23 42 / 8%);
+  --shadow-lg: 0 16px 32px -8px rgb(15 23 42 / 14%);
   --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 18px;
+  --radius: 10px;
+  --radius-lg: 14px;
   --pill: 999px;
-  --speed: 180ms;
+  --speed: 150ms;
 }
 
 .app-shell {
-  max-width: 1480px;
-  width: calc(100% - 32px);
-  margin: 16px auto;
-  padding: 12px;
-  border-radius: 28px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line);
+  min-height: 100vh;
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
-  gap: 12px;
-  box-shadow: var(--shadow-md);
+  grid-template-columns: 256px minmax(0, 1fr);
+  background: var(--page);
 }
 
 .sidebar {
   position: sticky;
-  top: 28px;
-  height: calc(100vh - 56px);
-  border-radius: 20px;
-  border: 1px solid var(--line);
+  top: 0;
+  height: 100vh;
+  border-right: 1px solid var(--line);
   background: var(--side);
-  padding: 12px;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow-y: auto;
 }
 
@@ -103,6 +89,10 @@
   text-align: left;
 }
 
+.brand-btn:hover {
+  background: var(--surface-2);
+}
+
 .brand-btn-meta {
   display: flex;
   align-items: center;
@@ -112,8 +102,9 @@
 
 .brand-title {
   display: block;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 14px;
+  color: var(--ink);
 }
 
 .brand-sub {
@@ -126,7 +117,7 @@
 }
 
 .quick-settings {
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 12px;
   border-radius: var(--radius);
   border: 1px solid var(--line-strong);
@@ -165,7 +156,7 @@
   width: 100%;
   min-height: 38px;
   padding: 6px 52px 6px 12px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-input);
   background: var(--surface);
   font-size: 13px;
@@ -177,12 +168,21 @@
   top: 50%;
   transform: translateY(-50%);
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-size: 11px;
   color: var(--muted);
   pointer-events: none;
+}
+
+.nav-section-label {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .nav-list {
@@ -199,7 +199,7 @@
   gap: 10px;
   min-height: 38px;
   padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--ink-2);
@@ -219,14 +219,14 @@
 
 .sidebar-footer {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .session-pill {
   font-size: 12px;
   color: var(--muted);
-  padding: 4px 8px;
+  padding: 2px 6px;
 }

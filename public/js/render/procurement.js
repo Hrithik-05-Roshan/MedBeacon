@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * Pure DOM builders for the Procurement Planner workspace.
+ * Pure DOM builders for Supplier Purchase Orders (/app/procurement).
  */
 
+import { facilityLabel, formatMedicineQty, medicineLabel } from '../catalog.js';
 import { el } from '../dom.js';
 import { lookup } from '../safe.js';
 import { poBadge, urgencyBadge } from './labels.js';
@@ -14,6 +15,14 @@ const PO_NEXT_MAP = {
   draft: ['submitted', 'cancelled'],
   submitted: ['confirmed', 'cancelled'],
   confirmed: ['received'],
+};
+
+/** @type {Record<string, string>} */
+const PO_BTN_LABELS = {
+  submitted: 'Submit order',
+  cancelled: 'Cancel',
+  confirmed: 'Confirm arrival',
+  received: 'Mark received',
 };
 
 /**
@@ -36,8 +45,8 @@ function buildRecommendationsTable(doc, opts) {
     const btn = /** @type {HTMLButtonElement} */ (
       el(doc, 'button', {
         className: 'btn-dark btn-sm',
-        text: 'Create Simulated PO',
-        attrs: { type: 'button', 'aria-label': `Create Simulated PO for ${r.medicineId} at ${r.facilityId}` },
+        text: 'Create Order Draft',
+        attrs: { type: 'button', 'aria-label': `Create Order Draft for ${r.medicineId} at ${r.facilityId}` },
       })
     );
     btn.disabled = !opts.canManage;
@@ -45,11 +54,19 @@ function buildRecommendationsTable(doc, opts) {
       opts.onCreatePo(r);
     });
     return [
-      `${r.facilityId} · ${r.medicineId}`,
-      el(doc, 'span', { className: 'tabular', text: `${String(r.inventoryPosition)} / ROP ${String(r.reorderPoint)}` }),
+      `${facilityLabel(r.facilityId)} · ${medicineLabel(r.medicineId)}`,
       el(doc, 'span', {
         className: 'tabular',
-        text: `${String(r.recommendedOrderQty)} ($${String(r.estimatedCostUsd)})`,
+        text: `${formatMedicineQty(r.inventoryPosition, r.medicineId)} / ${formatMedicineQty(r.reorderPoint, r.medicineId)} target`,
+      }),
+      el(doc, 'span', {
+        className: 'tabular',
+        text:
+          r.coveredByRedistributionUnits > 0 ? formatMedicineQty(r.coveredByRedistributionUnits, r.medicineId) : '0',
+      }),
+      el(doc, 'span', {
+        className: 'tabular',
+        text: `${formatMedicineQty(r.recommendedOrderQty, r.medicineId)} ($${String(r.estimatedCostUsd)})`,
       }),
       r.suggestedOrderDate,
       renderBadge(doc, urgencyBadge(r.urgency)),
@@ -60,16 +77,17 @@ function buildRecommendationsTable(doc, opts) {
   return renderTableCard(
     doc,
     [
-      { key: 'pair', label: 'Facility & Medicine' },
-      { key: 'pos', label: 'Position vs ROP' },
-      { key: 'qty', label: 'Recommended Order' },
-      { key: 'when', label: 'Order Timing' },
-      { key: 'urg', label: 'Urgency' },
-      { key: 'why', label: 'Redistribution Check' },
+      { key: 'pair', label: 'Clinic & Medicine' },
+      { key: 'pos', label: 'Available vs Target' },
+      { key: 'tr', label: 'Covered by Transfers' },
+      { key: 'qty', label: 'Suggested Order' },
+      { key: 'when', label: 'Order By' },
+      { key: 'urg', label: 'Priority' },
+      { key: 'why', label: 'Transfer Check' },
       { key: 'act', label: 'Action' },
     ],
     recRows,
-    { label: 'Deduplicated procurement recommendations' },
+    { label: 'Recommended supplier orders' },
   );
 }
 
@@ -82,11 +100,12 @@ function buildOrdersTable(doc, opts) {
   const poRows = opts.orders.map((po) => {
     const acts = el(doc, 'div', { className: 'toolbar' });
     for (const next of lookup(PO_NEXT_MAP, po.status, [])) {
+      const actionLabel = lookup(PO_BTN_LABELS, next, next);
       const b = /** @type {HTMLButtonElement} */ (
         el(doc, 'button', {
           className: 'btn-light btn-sm',
-          text: next,
-          attrs: { type: 'button', 'aria-label': `${next} simulated PO ${po.id}` },
+          text: actionLabel,
+          attrs: { type: 'button', 'aria-label': `${actionLabel} demo order ${po.id}` },
         })
       );
       b.disabled = !opts.canManage;
@@ -97,8 +116,11 @@ function buildOrdersTable(doc, opts) {
     }
     return [
       po.id,
-      `${po.facilityId} · ${po.medicineId}`,
-      el(doc, 'span', { className: 'tabular', text: `${String(po.quantity)} ($${String(po.estimatedCostUsd)})` }),
+      `${facilityLabel(po.facilityId)} · ${medicineLabel(po.medicineId)}`,
+      el(doc, 'span', {
+        className: 'tabular',
+        text: `${formatMedicineQty(po.quantity, po.medicineId)} ($${String(po.estimatedCostUsd)})`,
+      }),
       po.expectedArrivalDate,
       renderBadge(doc, poBadge(po.status)),
       acts,
@@ -107,20 +129,20 @@ function buildOrdersTable(doc, opts) {
   return renderTableCard(
     doc,
     [
-      { key: 'id', label: 'PO ID' },
-      { key: 'pair', label: 'Destination & Medicine' },
+      { key: 'id', label: 'Order ID' },
+      { key: 'pair', label: 'Clinic & Medicine' },
       { key: 'qty', label: 'Quantity & Cost' },
-      { key: 'arr', label: 'Expected Arrival' },
+      { key: 'arr', label: 'Expected Delivery' },
       { key: 'st', label: 'Status' },
       { key: 'act', label: 'Actions' },
     ],
     poRows,
-    { label: 'Simulated purchase orders' },
+    { label: 'Demo supplier purchase orders' },
   );
 }
 
 /**
- * Renders procurement recommendations and simulated purchase order tables.
+ * Renders recommended supplier orders and demo purchase order lifecycle tables.
  * @param {Document} doc
  * @param {ProcurementRenderOpts} opts
  * @returns {HTMLElement}
@@ -130,7 +152,7 @@ export function renderProcurementContent(doc, opts) {
   wrap.appendChild(
     el(doc, 'div', {
       className: 'disclaimer-note',
-      text: 'SIMULATED PROCUREMENT WORKFLOW — Orders generated here model lead-time replenishment only and never transmit to real external suppliers.',
+      text: 'Demo Order Workflow — Draft orders created here help estimate supplier needs and never place real vendor orders.',
     }),
   );
   wrap.appendChild(buildRecommendationsTable(doc, opts));

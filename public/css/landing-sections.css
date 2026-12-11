@@ -1,5 +1,33 @@
+.benefits-section,
 .features-section {
-  padding: clamp(32px, 5vw, 56px) clamp(20px, 4vw, 48px);
+  padding: clamp(32px, 5vw, 52px) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.benefit-card {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.benefit-card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.benefit-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
 }
 
 .features-header {
@@ -13,18 +41,25 @@
 
 .features-title {
   margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(2rem, 3.6vw, 2.9rem);
-  font-weight: 400;
-  line-height: 1.05;
+  font-family: var(--sans);
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.features-sub {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  color: var(--muted);
 }
 
 .pause-tabs-btn {
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border-input, #8a8a85);
-  background: var(--surface-2);
+  border-radius: 8px;
+  border: 1px solid var(--border-input, #64748b);
+  background: var(--surface);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -46,17 +81,17 @@
   position: relative;
   text-align: left;
   padding: 16px 18px;
-  border-radius: 16px;
-  border: 1px solid var(--border-input, #8a8a85);
-  background: var(--surface-2);
+  border-radius: 12px;
+  border: 1px solid var(--border-input, #64748b);
+  background: var(--surface);
   cursor: pointer;
   overflow: hidden;
 }
 
 .feature-tab[aria-selected='true'] {
   background: var(--surface);
-  border-color: #151515;
-  box-shadow: 0 6px 20px rgb(20 20 20 / 6%);
+  border-color: #0f172a;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 8%);
 }
 
 .feature-tab-title {
@@ -64,11 +99,12 @@
   font-weight: 600;
   font-size: 15px;
   margin-bottom: 4px;
+  color: var(--ink);
 }
 
 .feature-tab-summary {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-2);
 }
 
@@ -78,7 +114,7 @@
   bottom: 0;
   height: 3px;
   width: 0%;
-  background: #151515;
+  background: #1d4ed8;
 }
 
 .feature-tab[aria-selected='true'].is-running .feature-tab-progress {
@@ -95,22 +131,13 @@
 }
 
 .feature-stage {
-  position: relative;
-  border-radius: 20px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   padding: 24px;
-  background: linear-gradient(155deg, #f3f7fc 0%, #fcfaf6 60%, #fdf1ea 100%);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-}
-
-.feature-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 22px;
-  box-shadow: 0 8px 24px rgb(20 20 20 / 6%);
+  justify-content: center;
 }
 
 .feature-panel[hidden] {
@@ -118,15 +145,16 @@
 }
 
 .feature-panel h3 {
-  margin: 0 0 8px;
-  font-family: var(--serif);
-  font-size: 28px;
-  font-weight: 400;
+  margin: 0 0 10px;
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .feature-panel p {
-  margin: 0 0 14px;
-  font-size: 14px;
+  margin: 0 0 16px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
 
@@ -137,29 +165,28 @@
 }
 
 .feature-metric-box {
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 12px;
+  border-radius: 8px;
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
 
 .feature-metric-label {
   display: block;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
 .feature-metric-val {
   display: block;
-  font-size: 16px;
+  margin-top: 2px;
+  font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .landing-footer {
-  padding: 20px clamp(20px, 4vw, 48px);
-  border-top: 1px solid var(--line);
-  background: var(--side, #f9f9f8);
+  padding: 24px 0 36px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -173,25 +200,14 @@
   gap: 18px;
 }
 
-.is-collapsed .hero-glass-board {
-  transform: translateY(-6px);
-  transition: transform 240ms var(--ease);
-}
-
 @media (max-width: 899px) {
-  .hero-grid,
+  .benefits-grid,
   .features-grid {
     grid-template-columns: 1fr;
-  }
-  .pill-nav {
-    display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .landing-wrap {
-    padding: 8px;
-  }
   .feature-metrics {
     grid-template-columns: 1fr;
   }

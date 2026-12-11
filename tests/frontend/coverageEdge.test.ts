@@ -9,8 +9,9 @@ import { normalizePublicConfig } from '../../public/js/app/config.js';
 import { createAppState } from '../../public/js/app/state.js';
 import { initWorkspace } from '../../public/js/app.js';
 import { closestOf, el, isDomElement } from '../../public/js/dom.js';
-import { initSkyCanvas } from '../../public/js/landing/clouds.js';
+import { facilityLabel, formatMedicineQty, medicineLabel, medicineUnit } from '../../public/js/catalog.js';
 import { renderAdvisorAnswer } from '../../public/js/render/advisorSim.js';
+import { renderDemoGuideCard } from '../../public/js/render/demoGuide.js';
 import { renderEmptyState, renderTableCard } from '../../public/js/render/views.js';
 import { percent, safeHttpUrl } from '../../public/js/safe.js';
 import { createTestDeps } from '../helpers/appFixtures.js';
@@ -122,8 +123,15 @@ describe('Frontend API Client, Safe Helpers & WebGL Error Branches', () => {
       notice: 'Fallback active notice',
       promptGuardTriggered: true,
     });
-    expect(gemCard.textContent).toContain('Gemini-Assisted');
+    expect(gemCard.textContent).toContain('AI Assisted');
     expect(gemCard.textContent).toContain('Fallback active notice');
+
+    expect(facilityLabel('FAC-A')).toContain('District General Hospital');
+    expect(facilityLabel('FAC-UNKNOWN')).toBe('FAC-UNKNOWN');
+    expect(medicineLabel('MED-X')).toBe('Ceftriaxone 1g Vial');
+    expect(medicineLabel('MED-UNKNOWN')).toBe('MED-UNKNOWN');
+    expect(medicineUnit('MED-UNKNOWN')).toBe('units');
+    expect(formatMedicineQty(12, 'MED-X')).toBe('12 vials');
 
     const state = createAppState();
     let seen = '';
@@ -135,27 +143,40 @@ describe('Frontend API Client, Safe Helpers & WebGL Error Branches', () => {
     unsub();
   });
 
-  it('handles WebGL shader compile failures and program link failures safely', () => {
-    const badGl = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      createShader: () => ({}),
-      shaderSource: () => undefined,
-      compileShader: () => undefined,
-      getShaderParameter: () => false,
-      deleteShader: () => undefined,
-      createProgram: () => ({}),
-      attachShader: () => undefined,
-      linkProgram: () => undefined,
-      getProgramParameter: () => false,
-      deleteProgram: () => undefined,
-    };
-    const canvas = { width: 100, height: 100, getContext: () => badGl } as unknown as HTMLCanvasElement;
-    const ac = new AbortController();
-    const fakeWin = { matchMedia: () => ({ matches: false }) } as unknown as Window;
-    expect(initSkyCanvas(canvas, fakeWin, ac.signal)).toEqual({ active: false });
+  it('renders empty-list demo scenarios gracefully without throwing', () => {
+    const dom = new JSDOM('<!doctype html><body></body>');
+    const doc = dom.window.document;
+    const card = renderDemoGuideCard(doc, {
+      referenceDate: '2026-12-08',
+      horizonDays: 30,
+      storeVersion: 1,
+      kpis: {
+        facilitiesMonitored: 6,
+        medicinesTracked: 9,
+        criticalStockoutAlerts: 0,
+        highStockoutAlerts: 0,
+        unitsAtExpiryRisk30d: 0,
+        estimatedExpiryLossUsd30d: 0,
+        excludedExpiredOrQuarantinedUnits: 0,
+        activeRedistributionOpportunities: 0,
+        approvedOrInTransitTransfers: 0,
+        pendingProcurementRecommendations: 0,
+        stockoutDaysAvoidedByApproved: 0,
+        wastageUnitsAvoidedByApproved: 0,
+      },
+      facilityHealth: [],
+      priorityActions: [],
+      timeline: [],
+      criticalForecasts: [],
+      topRedistributions: [],
+      topProcurements: [],
+    });
+    expect(card.textContent).toContain('All tracked clinics currently hold safe buffer stock');
+    const btns = [...card.querySelectorAll<HTMLButtonElement>('.demo-step-btn')];
+    for (const b of btns) {
+      b.click();
+    }
+    expect(card.textContent).toContain('Test higher demand and supplier delays safely');
   });
 });
 
@@ -187,7 +208,7 @@ describe('Frontend Workspace Filter, Validation & Multi-Route Branches', () => {
     const expWin = doc.getElementById('exp-win') as HTMLSelectElement;
     expWin.value = '60';
     expWin.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    await waitForMatch(() => doc.body.textContent.includes('Within 60d'));
+    await waitForMatch(() => doc.body.textContent.includes('Expiring in 60 days'));
 
     await ws.navigate('/app/does-not-exist');
     expect(doc.body.textContent).toContain('Workspace route not found');
@@ -215,7 +236,7 @@ describe('Frontend Workspace Filter, Validation & Multi-Route Branches', () => {
 
     qtyIn.value = '2';
     invForm?.dispatchEvent(new dom.window.Event('submit', { cancelable: true, bubbles: true }));
-    await waitForMatch(() => doc.body.textContent.includes('Recorded simulated dispensing'));
+    await waitForMatch(() => doc.body.textContent.includes('Recorded usage of'));
 
     await ws.navigate('/app/advisor');
     const advIn = doc.getElementById('adv-query') as HTMLInputElement;
@@ -225,7 +246,7 @@ describe('Frontend Workspace Filter, Validation & Multi-Route Branches', () => {
 
     const chip = [...doc.querySelectorAll('.prompt-chips button')][0] as HTMLButtonElement | undefined;
     chip?.click();
-    await waitForMatch(() => doc.body.textContent.includes('Deterministic Grounded Engine'));
+    await waitForMatch(() => doc.body.textContent.includes('Calculated From Current Stock Data'));
 
     await ws.navigate('/app/simulate');
     const simShock = doc.getElementById('sim-shock') as HTMLSelectElement;
@@ -234,7 +255,7 @@ describe('Frontend Workspace Filter, Validation & Multi-Route Branches', () => {
     await waitForMatch(() => doc.body.textContent.includes('Simulated projection'));
 
     await ws.navigate('/app/reports');
-    expect(doc.body.textContent).toContain('Reports & Audit Trail');
+    expect(doc.body.textContent).toContain('Reports & Activity History');
     el(doc, 'a', { attrs: { href: 'https://example.org', target: '_blank' } }).click();
     ws.dispose();
   });

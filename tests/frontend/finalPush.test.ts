@@ -2,14 +2,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createSeedDataset } from '../../src/data/seedDataset.js';
 import { buildNetworkIntelligenceSnapshot } from '../../src/domain/intelligence.js';
 import { initWorkspace } from '../../public/js/app.js';
 import { el } from '../../public/js/dom.js';
 import { initLanding } from '../../public/js/landing.js';
-import { initSkyCanvas } from '../../public/js/landing/clouds.js';
 import { renderForecastTrajectoryChart } from '../../public/js/render/charts.js';
 import { createIcon } from '../../public/js/render/icons.js';
 import { renderExplanationBlock, renderProfileCard } from '../../public/js/render/parts.js';
@@ -92,7 +91,7 @@ describe('Final UI Branch Closure: Sidebar Tab Trap, Router Clicks, Clouds & Act
     link.appendChild(span);
     doc.body.appendChild(link);
     span.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
-    await waitForMatch(() => doc.body.textContent.includes('Inventory & Facilities'));
+    await waitForMatch(() => doc.body.textContent.includes('Inventory & Expiring Stock'));
     await ws.navigate('/app/inventory');
     ws.dispose();
   }, 15_000);
@@ -119,7 +118,7 @@ describe('Final UI Branch Closure: Sidebar Tab Trap, Router Clicks, Clouds & Act
     await waitForMatch(() => !doc.getElementById('error')?.hidden);
 
     await ws.navigate('/app/procurement');
-    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Simulated PO')?.click();
+    [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Order Draft')?.click();
     await waitForMatch(() => !doc.getElementById('error')?.hidden);
 
     await ws.navigate('/app/simulate');
@@ -201,70 +200,7 @@ describe('Final UI Branch Closure: Sidebar Tab Trap, Router Clicks, Clouds & Act
       onPropose: () => undefined,
       onTransition: () => undefined,
     });
-    expect(redisp.textContent).toContain('WARN');
+    expect(redisp.textContent).toContain('Check · Route');
     initLanding(doc, dom.window as unknown as Window).dispose();
-  });
-
-  it('covers WebGL uniform null, canvas zero resize & intersection offscreen toggle', () => {
-    let ioCb: IntersectionObserverCallback | undefined;
-    const fakeGl = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createShader: () => ({}),
-      shaderSource: () => undefined,
-      compileShader: () => undefined,
-      getShaderParameter: () => true,
-      deleteShader: () => undefined,
-      createProgram: () => ({}),
-      attachShader: () => undefined,
-      linkProgram: () => undefined,
-      getProgramParameter: () => true,
-      deleteProgram: () => undefined,
-      createBuffer: () => ({}),
-      bindBuffer: () => undefined,
-      bufferData: () => undefined,
-      getAttribLocation: () => 0,
-      enableVertexAttribArray: () => undefined,
-      vertexAttribPointer: () => undefined,
-      useProgram: () => undefined,
-      getUniformLocation: () => null,
-      viewport: () => undefined,
-      uniform1f: () => undefined,
-      drawArrays: () => undefined,
-    };
-    const c = {
-      width: 0,
-      height: 0,
-      clientWidth: 0,
-      clientHeight: 0,
-      getContext: () => fakeGl,
-    } as unknown as HTMLCanvasElement;
-    const ac = new AbortController();
-    const fakeWin = {
-      matchMedia: () => ({ matches: false }),
-      requestAnimationFrame: vi.fn().mockReturnValue(1),
-      cancelAnimationFrame: vi.fn(),
-      IntersectionObserver: class {
-        constructor(cb: IntersectionObserverCallback) {
-          ioCb = cb;
-        }
-        observe() {
-          return undefined;
-        }
-        disconnect() {
-          return undefined;
-        }
-      },
-    } as unknown as Window;
-    initSkyCanvas(c, fakeWin, ac.signal);
-    ioCb?.([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
-    ioCb?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
-    ac.abort();
   });
 });

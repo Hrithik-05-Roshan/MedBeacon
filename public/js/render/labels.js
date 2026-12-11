@@ -11,9 +11,9 @@ import { lookup } from '../safe.js';
 
 /** @type {Record<string, BadgeSpec>} */
 const URGENCY_MAP = {
-  critical: { label: 'Critical', tone: 'critical', icon: 'alert' },
-  high: { label: 'High Risk', tone: 'high', icon: 'clock' },
-  moderate: { label: 'Moderate', tone: 'moderate', icon: 'info' },
+  critical: { label: 'Urgent', tone: 'critical', icon: 'alert' },
+  high: { label: 'Low Stock', tone: 'high', icon: 'clock' },
+  moderate: { label: 'Watch', tone: 'moderate', icon: 'info' },
   low: { label: 'Healthy', tone: 'low', icon: 'check' },
 };
 

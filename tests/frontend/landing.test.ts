@@ -3,26 +3,18 @@ import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import { initLanding } from '../../public/js/landing.js';
-import { initSkyCanvas } from '../../public/js/landing/clouds.js';
-import { FRAGMENT_SHADER_SOURCE, VERTEX_SHADER_SOURCE } from '../../public/js/landing/shaders.js';
 
-describe('Landing Page Interactions & WebGL Scene', () => {
-  it('handles feature tab keyboard navigation, pause/resume toggle, and scroll hero collapse', async () => {
+describe('Landing Page Plain-English Value Prop & Interactive Scenario Tabs', () => {
+  it('explains platform purpose clearly and supports keyboard scenario tab navigation and pause toggle', async () => {
     const html = await fs.readFile(path.resolve(process.cwd(), 'public/index.html'), 'utf8');
     const dom = new JSDOM(html, { url: 'http://localhost/' });
-    Object.defineProperty(dom.window.HTMLCanvasElement.prototype, 'getContext', {
-      value: () => null,
-      configurable: true,
-    });
-    Object.defineProperty(dom.window, 'requestAnimationFrame', {
-      value: (cb: FrameRequestCallback) => {
-        cb(16);
-        return 1;
-      },
-      configurable: true,
-    });
     const win = dom.window as unknown as Window;
     const doc = dom.window.document;
+
+    expect(doc.body.textContent).toContain('Keep essential medicines in stock across every clinic.');
+    expect(doc.body.textContent).toContain('Available Stock');
+    expect(doc.body.textContent).toContain('Suggested Transfer');
+    expect(doc.body.textContent).toContain('Spot a medicine shortage');
 
     vi.useFakeTimers();
     const handle = initLanding(doc, win);
@@ -55,96 +47,7 @@ describe('Landing Page Interactions & WebGL Scene', () => {
     vi.advanceTimersByTime(6100);
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
 
-    Object.defineProperty(win, 'scrollY', { value: 120, configurable: true });
-    win.dispatchEvent(new dom.window.Event('scroll'));
-    vi.advanceTimersByTime(50);
-
     handle.dispose();
     vi.useRealTimers();
-  });
-
-  it('initializes WebGL sky shaders cleanly with mock context and falls back when unavailable', () => {
-    expect(VERTEX_SHADER_SOURCE).toContain('gl_Position');
-    expect(FRAGMENT_SHADER_SOURCE).toContain('gl_FragColor');
-
-    const dom = new JSDOM('<canvas id="c" width="320" height="200"></canvas>');
-    Object.defineProperty(dom.window.HTMLCanvasElement.prototype, 'getContext', {
-      value: () => null,
-      configurable: true,
-    });
-    const canvas = dom.window.document.getElementById('c') as unknown as HTMLCanvasElement;
-    const ac = new AbortController();
-
-    expect(initSkyCanvas(canvas, dom.window as unknown as Window, ac.signal)).toEqual({ active: false });
-
-    const fakeGl = {
-      VERTEX_SHADER: 1,
-      FRAGMENT_SHADER: 2,
-      COMPILE_STATUS: 3,
-      LINK_STATUS: 4,
-      ARRAY_BUFFER: 5,
-      STATIC_DRAW: 6,
-      FLOAT: 7,
-      TRIANGLE_STRIP: 8,
-      createShader: () => ({}),
-      shaderSource: () => undefined,
-      compileShader: () => undefined,
-      getShaderParameter: () => true,
-      deleteShader: () => undefined,
-      createProgram: () => ({}),
-      attachShader: () => undefined,
-      linkProgram: () => undefined,
-      getProgramParameter: () => true,
-      deleteProgram: () => undefined,
-      createBuffer: () => ({}),
-      bindBuffer: () => undefined,
-      bufferData: () => undefined,
-      getAttribLocation: () => 0,
-      enableVertexAttribArray: () => undefined,
-      vertexAttribPointer: () => undefined,
-      useProgram: () => undefined,
-      getUniformLocation: () => ({}),
-      viewport: () => undefined,
-      uniform1f: () => undefined,
-      drawArrays: () => undefined,
-    };
-
-    const mockCanvas = {
-      width: 320,
-      height: 200,
-      clientWidth: 320,
-      clientHeight: 200,
-      getContext: () => fakeGl,
-    } as unknown as HTMLCanvasElement;
-
-    let frames = 0;
-    const fakeWin = {
-      matchMedia: () => ({ matches: false }),
-      requestAnimationFrame: (cb: FrameRequestCallback) => {
-        frames += 1;
-        if (frames === 1) {
-          cb(16);
-        }
-        return frames;
-      },
-      cancelAnimationFrame: () => undefined,
-      IntersectionObserver: class {
-        private readonly cb: IntersectionObserverCallback;
-        constructor(cb: IntersectionObserverCallback) {
-          this.cb = cb;
-        }
-        observe() {
-          this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
-        }
-        disconnect() {
-          return undefined;
-        }
-      },
-    } as unknown as Window;
-
-    const ac2 = new AbortController();
-    const res = initSkyCanvas(mockCanvas, fakeWin, ac2.signal);
-    expect(res.active).toBe(true);
-    ac2.abort();
   });
 });

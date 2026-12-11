@@ -47,6 +47,9 @@
  * @property {import('../types.js').FacilityHealthEntry[]} facilityHealth
  * @property {{ id: string; kind: string; urgency: import('../types.js').UrgencyTier; title: string; subtitle: string; impactSummary: string; routePath: string }[]} priorityActions
  * @property {{ date: string; dayOffset: number; projectedStockoutsCount: number; unitsExpiringOnDay: number }[]} timeline
+ * @property {import('../types.js').StockoutForecast[]} [criticalForecasts]
+ * @property {import('../types.js').RedistributionCandidate[]} [topRedistributions]
+ * @property {import('../types.js').ProcurementRecommendation[]} [topProcurements]
  */
 
 /**

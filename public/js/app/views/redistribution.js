@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * Smart Redistribution Center controller (/app/redistribution).
+ * Stock Transfers controller (/app/redistribution).
  */
 
+import { facilityLabel, formatMedicineQty, medicineLabel } from '../../catalog.js';
 import { clearNode } from '../../dom.js';
 import { renderPageHeader } from '../../render/views.js';
 import { renderRedistributionContent } from '../../render/workspaces.js';
@@ -22,10 +23,10 @@ function buildRedistributionHandlers(ctx) {
           medicineId: c.medicineId,
           batchId: c.batchId,
           quantity: c.quantity,
-          note: `Staged from optimizer candidate (${c.lotNumber})`,
+          note: `Recommended transfer (${c.lotNumber})`,
         });
         ctx.status.announce(
-          `Proposed transfer of ${String(c.quantity)} units ${c.medicineId} (${c.sourceFacilityId} -> ${c.destinationFacilityId}).`,
+          `Proposed transfer of ${formatMedicineQty(c.quantity, c.medicineId)} (${facilityLabel(c.sourceFacilityId)} -> ${facilityLabel(c.destinationFacilityId)}).`,
         );
         ctx.onReload();
       } catch (err) {
@@ -45,7 +46,7 @@ function buildRedistributionHandlers(ctx) {
 }
 
 /**
- * Renders smart redistribution candidates and active workflow transitions.
+ * Renders recommended stock transfers, shortage coverage summary, and workflow controls.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */
@@ -53,7 +54,7 @@ export async function renderRedistributionRoute(ctx) {
   const { doc, api, state, viewEl, url } = ctx;
   const medParam = url.searchParams.get('medicine') ?? '';
   const data =
-    /** @type {{ candidates: import('../../types.js').RedistributionCandidate[]; transfers: import('../../types.js').TransferRecord[] }} */ (
+    /** @type {{ candidates: import('../../types.js').RedistributionCandidate[]; shortageReports: import('../../types.js').RedistributionShortageReport[]; transfers: import('../../types.js').TransferRecord[] }} */ (
       await api.get(`/api/redistribution${medParam ? `?medicineId=${encodeURIComponent(medParam)}` : ''}`, ctx.signal)
     );
   const role = state.get().role;
@@ -63,15 +64,19 @@ export async function renderRedistributionRoute(ctx) {
   viewEl.append(
     renderPageHeader(
       doc,
-      'Smart Redistribution Center',
-      'Constraint-checked donor matching, safety-stock protection, and atomic batch reservations',
+      'Clinic Stock Transfers',
+      'Move extra doses from nearby clinics to prevent shortages and expiry waste while keeping sender safety buffers intact',
     ),
     renderRedistributionContent(doc, {
       candidates: data.candidates,
+      shortageReports: data.shortageReports,
       transfers: data.transfers,
       canPropose: role === 'network_coordinator' || role === 'facility_pharmacist',
       canApprove: role === 'network_coordinator',
       ...handlers,
     }),
   );
+  if (medParam) {
+    ctx.status.announce(`Showing transfer options for ${medicineLabel(medParam)}.`);
+  }
 }

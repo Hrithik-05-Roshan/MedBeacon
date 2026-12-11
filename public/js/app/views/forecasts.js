@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * Predictive Stockout Intelligence workspace controller (/app/forecasts).
+ * Medicine Shortages & Forecast workspace controller (/app/forecasts).
  */
 
+import { facilityLabel, formatMedicineQty, medicineLabel, medicineUnit } from '../../catalog.js';
 import { clearNode, el } from '../../dom.js';
 import { urgencyBadge } from '../../render/labels.js';
 import { renderBadge } from '../../render/parts.js';
@@ -13,8 +14,28 @@ const URGENCY_OPTS = ['', 'critical', 'high', 'moderate', 'low'];
 const FACILITY_OPTS = ['', 'FAC-A', 'FAC-B', 'FAC-C', 'FAC-D', 'FAC-E', 'FAC-F'];
 
 /**
+ * @param {import('../../types.js').StockoutForecast} f
+ * @returns {number}
+ */
+function requiredStockUnits(f) {
+  return f.safetyStockUnits + Math.ceil(f.leadTimeDays * f.forecastDailyDemand);
+}
+
+/**
+ * @param {string} val
+ * @param {{ label: string; formatOption?: (v: string) => string }} cfg
+ * @returns {string}
+ */
+function formatSelectLabel(val, cfg) {
+  if (!val) {
+    return `All (${cfg.label.toLowerCase()})`;
+  }
+  return cfg.formatOption ? cfg.formatOption(val) : val;
+}
+
+/**
  * @param {Document} doc
- * @param {{ id: string; label: string; options: string[]; active: string; onChange: (val: string) => void }} cfg
+ * @param {{ id: string; label: string; options: string[]; formatOption?: (val: string) => string; active: string; onChange: (val: string) => void }} cfg
  * @returns {HTMLSelectElement}
  */
 function buildSelectControl(doc, cfg) {
@@ -22,7 +43,7 @@ function buildSelectControl(doc, cfg) {
     el(doc, 'select', { className: 'field-control', attrs: { id: cfg.id, 'aria-label': cfg.label } })
   );
   for (const val of cfg.options) {
-    const opt = el(doc, 'option', { text: val || `All (${cfg.label.toLowerCase()})`, attrs: { value: val } });
+    const opt = el(doc, 'option', { text: formatSelectLabel(val, cfg), attrs: { value: val } });
     if (val === cfg.active) {
       opt.setAttribute('selected', 'selected');
     }
@@ -36,48 +57,61 @@ function buildSelectControl(doc, cfg) {
 
 /**
  * @param {Document} doc
+ * @param {import('../../types.js').StockoutForecast} f
+ * @param {(pairKey: string) => void} onSelect
+ * @returns {(Node | string)[]}
+ */
+function buildForecastRow(doc, f, onSelect) {
+  const reqUnits = requiredStockUnits(f);
+  const inspectBtn = el(doc, 'button', {
+    className: 'btn-light btn-sm',
+    text: 'Inspect',
+    attrs: { type: 'button', 'aria-label': `Inspect ${f.facilityId} ${f.medicineId}` },
+  });
+  inspectBtn.addEventListener('click', () => {
+    onSelect(`${f.facilityId}::${f.medicineId}`);
+  });
+  const shortageText = f.expectedShortageUnits > 0 ? formatMedicineQty(f.expectedShortageUnits, f.medicineId) : 'None';
+  const coverText =
+    f.daysOfStockRemaining !== null
+      ? `${String(f.daysOfStockRemaining)}d (${f.estimatedStockoutDate ?? ''})`
+      : 'Safe (>90d)';
+  return [
+    el(doc, 'a', { text: facilityLabel(f.facilityId), attrs: { href: `/app/facilities/${f.facilityId}` } }),
+    medicineLabel(f.medicineId),
+    el(doc, 'span', { className: 'tabular', text: formatMedicineQty(f.usableOnHand, f.medicineId) }),
+    el(doc, 'span', { className: 'tabular', text: formatMedicineQty(reqUnits, f.medicineId) }),
+    el(doc, 'span', { className: 'tabular', text: `${String(f.forecastDailyDemand)} ${medicineUnit(f.medicineId)}/d` }),
+    el(doc, 'span', { className: 'tabular', text: shortageText }),
+    el(doc, 'span', { className: 'tabular', text: coverText }),
+    renderBadge(doc, urgencyBadge(f.urgency)),
+    inspectBtn,
+  ];
+}
+
+/**
+ * @param {Document} doc
  * @param {import('../../types.js').StockoutForecast[]} filtered
  * @param {(pairKey: string) => void} onSelect
  * @returns {HTMLElement}
  */
 function buildForecastTable(doc, filtered, onSelect) {
-  const rows = filtered.map((f) => {
-    const inspectBtn = el(doc, 'button', {
-      className: 'btn-light btn-sm',
-      text: 'Inspect',
-      attrs: { type: 'button', 'aria-label': `Inspect ${f.facilityId} ${f.medicineId}` },
-    });
-    inspectBtn.addEventListener('click', () => {
-      onSelect(`${f.facilityId}::${f.medicineId}`);
-    });
-    return [
-      el(doc, 'a', { text: f.facilityId, attrs: { href: `/app/facilities/${f.facilityId}` } }),
-      f.medicineId,
-      el(doc, 'span', { className: 'tabular', text: String(f.usableOnHand) }),
-      el(doc, 'span', { className: 'tabular', text: `${String(f.forecastDailyDemand)}/d` }),
-      el(doc, 'span', {
-        className: 'tabular',
-        text: f.daysOfStockRemaining !== null ? `${String(f.daysOfStockRemaining)}d` : '>90d',
-      }),
-      f.estimatedStockoutDate ?? 'Safe (>90d)',
-      renderBadge(doc, urgencyBadge(f.urgency)),
-      inspectBtn,
-    ];
-  });
+  const rows = filtered.map((f) => buildForecastRow(doc, f, onSelect));
   return renderTableCard(
     doc,
     [
-      { key: 'fac', label: 'Facility' },
+      { key: 'fac', label: 'Clinic / Facility' },
       { key: 'med', label: 'Medicine' },
-      { key: 'usable', label: 'Usable' },
-      { key: 'burn', label: 'Daily Demand' },
-      { key: 'days', label: 'Days Left' },
-      { key: 'date', label: 'Stockout Date' },
-      { key: 'urg', label: 'Risk Tier' },
-      { key: 'act', label: 'Inspector' },
+      { key: 'usable', label: 'Available Stock' },
+      { key: 'req', label: 'Required Stock' },
+      { key: 'burn', label: 'Current Demand' },
+      { key: 'short', label: 'Shortage' },
+      { key: 'days', label: 'Runs Out' },
+      { key: 'urg', label: 'Status' },
+      { key: 'act', label: 'Details' },
     ],
     rows,
-    { label: 'Predictive stockout forecast table' },
+    { label: 'Medicine shortages and stock forecast table' },
   );
 }
 
@@ -90,8 +124,9 @@ function filterForecasts(items, filter) {
   return items.filter((f) => {
     const urgOk = !filter.urgency || f.urgency === filter.urgency;
     const facOk = !filter.facility || f.facilityId === filter.facility;
-    const qOk = !filter.query || `${f.facilityId} ${f.medicineId} ${f.modelUsed}`.toLowerCase().includes(filter.query);
-    return urgOk && facOk && qOk;
+    const hay =
+      `${f.facilityId} ${facilityLabel(f.facilityId)} ${f.medicineId} ${medicineLabel(f.medicineId)}`.toLowerCase();
+    return urgOk && facOk && (!filter.query || hay.includes(filter.query));
   });
 }
 
@@ -112,8 +147,9 @@ function buildForecastFilterSelects(doc, ui) {
   });
   const facSel = buildSelectControl(doc, {
     id: 'fc-fac',
-    label: 'facilities',
+    label: 'clinics',
     options: FACILITY_OPTS,
+    formatOption: facilityLabel,
     active: ui.filterFacility,
     onChange: (facility) => {
       ui.onFilterChange({ facility });
@@ -140,8 +176,8 @@ function paintForecastsView(doc, viewEl, res, ui) {
   viewEl.appendChild(
     renderPageHeader(
       doc,
-      'Predictive Stockout Forecasts',
-      `FEFO depletion and rolling-origin backtest over ${String(res.horizonDays)}-day horizon`,
+      'Shortages & Stock Forecast',
+      `Available vs. required stock, daily usage, and predicted run-out dates over the next ${String(res.horizonDays)} days`,
       [facSel, urgSel],
     ),
   );
@@ -149,9 +185,9 @@ function paintForecastsView(doc, viewEl, res, ui) {
     viewEl.appendChild(
       renderEmptyState(
         doc,
-        'No matching forecasts',
-        'Adjust filters or clear your search query.',
-        'Show all',
+        'No matching medicines',
+        'Adjust your clinic or urgency filters, or clear the search box.',
+        'Show all medicines',
         '/app/forecasts',
       ),
     );
@@ -181,7 +217,7 @@ function initialForecastFilters(url) {
 }
 
 /**
- * Renders stockout forecasts table and selected pair FEFO inspector.
+ * Renders stockout forecasts table and selected pair inspector.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */

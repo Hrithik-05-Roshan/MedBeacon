@@ -11,7 +11,6 @@ import { normalizeAppPath } from '../../public/js/app/router.js';
 import { initWorkspace } from '../../public/js/app.js';
 import { byId, clearNode, el } from '../../public/js/dom.js';
 import { initLanding } from '../../public/js/landing.js';
-import { initSkyCanvas } from '../../public/js/landing/clouds.js';
 import { renderForecastTrajectoryChart, renderTimelineBarChart } from '../../public/js/render/charts.js';
 import { renderPanelCard } from '../../public/js/render/parts.js';
 import { renderForecastInspector, renderRedistributionContent } from '../../public/js/render/workspaces.js';
@@ -93,7 +92,7 @@ describe('UI Branch Coverage: Safe, DOM, Config, Render Edge & WebGL Fallbacks',
       { date: '2026-12-09', dayOffset: 1, projectedStockoutsCount: 0, unitsExpiringOnDay: 0 },
     ];
     expect(renderTimelineBarChart(doc, 'Zero TL', zeroTl)).toBeDefined();
-    expect(renderForecastInspector(doc, sparseForecast).textContent).toContain('Withheld');
+    expect(renderForecastInspector(doc, sparseForecast).textContent).toContain('Safe past 90 days');
 
     const redisp = renderRedistributionContent(doc, {
       candidates: [],
@@ -107,23 +106,12 @@ describe('UI Branch Coverage: Safe, DOM, Config, Render Edge & WebGL Fallbacks',
     expect(renderPanelCard(doc, 'Empty Panel', [])).toBeDefined();
   });
 
-  it('covers missing landing DOM nodes, WebGL null shader creation, offscreen pause & resize', () => {
-    const dom = new JSDOM('<!doctype html><body><main id="main"></main><canvas id="hero-canvas"></canvas></body>');
+  it('covers missing landing DOM nodes safely', () => {
+    const dom = new JSDOM('<!doctype html><body><main id="main"></main></body>');
     const doc = dom.window.document;
     const win = dom.window as unknown as Window;
     const handle = initLanding(doc, win);
     handle.dispose();
-
-    const ac = new AbortController();
-    const nullShaderGl = { createShader: () => null };
-    const c1 = { width: 100, height: 100, getContext: () => nullShaderGl } as unknown as HTMLCanvasElement;
-    expect(initSkyCanvas(c1, { matchMedia: () => ({ matches: false }) } as unknown as Window, ac.signal)).toEqual({
-      active: false,
-    });
-    const noCtx = { width: 100, height: 100, getContext: () => null } as unknown as HTMLCanvasElement;
-    expect(initSkyCanvas(noCtx, { matchMedia: () => ({ matches: true }) } as unknown as Window, ac.signal)).toEqual({
-      active: false,
-    });
   });
 });
 
@@ -171,8 +159,8 @@ describe('UI Branch Coverage: Sidebar Quick Settings, Router Edges & Action Erro
     const fcFac = doc.getElementById('fc-fac') as HTMLSelectElement;
     fcFac.value = 'FAC-A';
     fcFac.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    await waitForMatch(() => doc.body.textContent.includes('No matching forecasts'));
-    expect(doc.body.textContent).toContain('No matching forecasts');
+    await waitForMatch(() => doc.body.textContent.includes('No matching medicines'));
+    expect(doc.body.textContent).toContain('No matching medicines');
     doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
     const extAnchor = el(doc, 'a', { attrs: { href: '/app/reports' } });
@@ -180,7 +168,12 @@ describe('UI Branch Coverage: Sidebar Quick Settings, Router Edges & Action Erro
     extAnchor.dispatchEvent(new dom.window.MouseEvent('click', { ctrlKey: true, bubbles: true }));
     dom.window.history.pushState({}, '', '/app/expiry');
     dom.window.dispatchEvent(new dom.window.PopStateEvent('popstate'));
-    await waitForMatch(() => doc.body.textContent.includes('Batch Expiry Intelligence'));
+    await waitForMatch(() => doc.body.textContent.includes('Inventory & Expiring Stock'));
+    const stockTab = [...doc.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
+      (b) => b.textContent === 'Stock & Batches',
+    );
+    stockTab?.click();
+    await waitForMatch(() => Boolean(doc.getElementById('inv-qty')));
     ws.dispose();
   });
 
@@ -189,10 +182,10 @@ describe('UI Branch Coverage: Sidebar Quick Settings, Router Edges & Action Erro
     const ws = initWorkspace(doc, dom.window as unknown as Window);
     await ws.ready;
 
-    const createPo = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Simulated PO');
+    const createPo = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Order Draft');
     createPo?.click();
-    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'submitted'));
-    const submitBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'submitted');
+    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'Submit order'));
+    const submitBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Submit order');
     submitBtn?.click();
     await waitForMatch(() => doc.body.textContent.includes('moved to submitted'));
 

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MedBeacon — Predictive Medicine Supply Intelligence</title>
+    <title>MedBeacon — Healthcare Medicine Supply &amp; Shortage Planning</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/landing.css" />
@@ -14,60 +14,106 @@
 
     <div class="landing-shell">
       <header class="hero-frame" id="hero-frame">
-        <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
-
         <div class="hero-topbar">
           <a class="brand-mark" href="/">
             <img class="brand-mark-icon" src="/favicon.svg" alt="" width="28" height="28" />
             <span>MedBeacon</span>
           </a>
 
-          <a class="hero-cta-btn" href="/app">Open Command Center</a>
+          <nav class="topbar-links" aria-label="Primary navigation">
+            <a class="topbar-nav-link" href="#what-you-get">What you see</a>
+            <a class="topbar-nav-link" href="#features">Demo scenarios</a>
+            <a class="hero-cta-btn" href="/app">Open Workspace</a>
+          </nav>
         </div>
 
         <div class="hero-grid">
           <div>
-            <p class="hero-eyebrow">Medicine supply planning · Synthetic demo</p>
-            <h1 class="hero-title">Which clinic will run out first?</h1>
+            <p class="hero-eyebrow">Demo Mode Active · Sample Healthcare Network</p>
+            <h1 class="hero-title">Keep essential medicines in stock across every clinic.</h1>
             <p class="hero-lead">
-              See where medicine is running low, find a clinic with stock to spare, and plan an order when a transfer
-              cannot cover the gap.
+              See which clinic is running low, find unused stock at a nearby facility before it expires, review exact
+              transfer amounts, and plan supplier orders early.
             </p>
             <div class="hero-actions">
-              <a class="hero-cta-btn" href="/app">Open Command Center</a>
-              <a class="hero-secondary-btn" href="#features">How it works</a>
+              <a class="hero-cta-btn" href="/app">Explore Interactive Demo</a>
+              <a class="hero-secondary-btn" href="#features">See how a shortage is solved</a>
             </div>
           </div>
 
-          <aside class="hero-glass-board" aria-label="Example shortage and transfer">
-            <p class="glass-kicker">Starting example · Before transfer approval</p>
-            <div class="glass-flow-card">
-              <div class="glass-row">
-                <strong>Facility A · Ceftriaxone 1g Vial</strong>
-                <span class="glass-pill glass-pill-critical tabular">4 days remaining</span>
+          <aside class="hero-example-card" aria-label="Sample shortage and transfer breakdown">
+            <p class="example-kicker">Sample scenario · District General A</p>
+            <div class="example-block">
+              <div class="example-row">
+                <strong>Ceftriaxone 1g Vial</strong>
+                <span class="example-pill example-pill-critical tabular">Low Stock · 4 days left</span>
               </div>
-              <p class="glass-sub">
-                5 vials on hand. At 1.28 vials a day, stock runs out before the supplier can deliver in 10 days.
+              <p class="example-sub">
+                Daily demand is 1.28 vials/day while supplier delivery takes 10 days. Immediate coverage is needed.
               </p>
+              <div class="example-numbers tabular">
+                <span>Available Stock: <strong>5 vials</strong></span>
+                <span>Required Stock: <strong>22 vials</strong></span>
+                <span>Shortage: <strong>17 vials</strong></span>
+              </div>
             </div>
-            <div class="glass-flow-card">
-              <div class="glass-row">
-                <strong>Proposed transfer from B to A</strong>
-                <span class="glass-pill glass-pill-ok tabular">+15 vials · 6h transit</span>
+
+            <div class="example-block">
+              <div class="example-row">
+                <strong>Metro Medical B (6 hrs away)</strong>
+                <span class="example-pill example-pill-ok tabular">Spare Stock Available</span>
               </div>
-              <p class="glass-sub">
-                This batch expires in 22 days. Facility B can share 15 vials and still keep its reserve.
+              <p class="example-sub">
+                Holds an expiring batch that can cover most of the gap while keeping its own safety buffer intact.
               </p>
+              <div class="example-numbers tabular">
+                <span>Suggested Transfer: <strong>15 vials</strong></span>
+                <span>Remaining Needed: <strong>2 vials</strong></span>
+                <span>Donor Safe Stock: <strong>Kept intact</strong></span>
+              </div>
             </div>
           </aside>
         </div>
       </header>
 
       <main id="main" tabindex="-1">
+        <section class="benefits-section" id="what-you-get" aria-labelledby="benefits-heading">
+          <h2 class="features-title" id="benefits-heading">Clear visibility and practical actions</h2>
+          <p class="features-sub">
+            Built for clinic pharmacists, supply coordinators, and buyers using plain numbers instead of complex tables.
+          </p>
+          <div class="benefits-grid">
+            <article class="benefit-card">
+              <h2>Track stock &amp; expiry dates</h2>
+              <p>
+                View available units, daily usage, required reserve levels, and upcoming expiry warnings in one clean
+                view. Expired stock is automatically excluded.
+              </p>
+            </article>
+            <article class="benefit-card">
+              <h2>Move spare doses nearby</h2>
+              <p>
+                Automatically match clinics running short with nearby clinics that have safe surplus, showing exact
+                transfer units and transit time.
+              </p>
+            </article>
+            <article class="benefit-card">
+              <h2>Order only what is still needed</h2>
+              <p>
+                Account for pending deliveries and planned clinic transfers first so you never double-order or miss a
+                supplier cutoff.
+              </p>
+            </article>
+          </div>
+        </section>
+
         <section class="features-section" id="features" aria-labelledby="features-heading">
           <div class="features-header">
             <div>
-              <h2 class="features-title" id="features-heading">How a supply coordinator uses MedBeacon</h2>
+              <h2 class="features-title" id="features-heading">Walk through the 4 interactive demo scenarios</h2>
+              <p class="features-sub">
+                Select any scenario below or open the workspace to test live numbers with sample clinic data.
+              </p>
             </div>
             <button type="button" class="pause-tabs-btn" id="pause-tabs-btn" aria-pressed="false">
               Pause rotation
@@ -75,7 +121,7 @@
           </div>
 
           <div class="features-grid">
-            <div class="feature-tablist" role="tablist" aria-label="Platform capabilities" id="feature-tablist">
+            <div class="feature-tablist" role="tablist" aria-label="Demo workflow scenarios" id="feature-tablist">
               <button
                 type="button"
                 class="feature-tab is-running"
@@ -84,8 +130,8 @@
                 aria-selected="true"
                 aria-controls="panel-forecast"
               >
-                <span class="feature-tab-title">Find a shortage</span>
-                <span class="feature-tab-summary">Which clinic needs stock first?</span>
+                <span class="feature-tab-title">1. Spot a medicine shortage</span>
+                <span class="feature-tab-summary">Compare current stock and daily use against delivery lead time</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
 
@@ -98,8 +144,8 @@
                 aria-controls="panel-expiry"
                 tabindex="-1"
               >
-                <span class="feature-tab-title">Check expiring batches</span>
-                <span class="feature-tab-summary">How much could go unused?</span>
+                <span class="feature-tab-title">2. Find available stock nearby</span>
+                <span class="feature-tab-summary">Locate a clinic with extra usable units or expiring stock</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
 
@@ -112,8 +158,8 @@
                 aria-controls="panel-redistribution"
                 tabindex="-1"
               >
-                <span class="feature-tab-title">Review a transfer</span>
-                <span class="feature-tab-summary">Can another clinic help in time?</span>
+                <span class="feature-tab-title">3. Recommend a safe transfer</span>
+                <span class="feature-tab-summary">Calculate suggested transfer units and remaining requirement</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
 
@@ -126,27 +172,55 @@
                 aria-controls="panel-procurement"
                 tabindex="-1"
               >
-                <span class="feature-tab-title">Plan a purchase</span>
-                <span class="feature-tab-summary">How much still needs ordering?</span>
+                <span class="feature-tab-title">4. Prevent future shortages</span>
+                <span class="feature-tab-summary">Plan advance supplier orders and test higher-demand scenarios</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
             </div>
 
             <div class="feature-stage">
               <div class="feature-panel" role="tabpanel" id="panel-forecast" aria-labelledby="tab-forecast">
-                <h3>Compare stock cover with delivery time</h3>
+                <h3>Scenario 1: Spot a medicine shortage early</h3>
                 <p>
-                  Compare recent daily use with usable stock and expected deliveries. Inspect a forecast to see when a
-                  clinic could run out.
+                  District General A holds 5 vials of Ceftriaxone while using ~1.28 vials per day. Since a new supplier
+                  shipment takes 10 days, the system flags a 4-day shortage window immediately.
                 </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Available Stock</span>
+                    <span class="feature-metric-val">5 vials</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Required Stock</span>
+                    <span class="feature-metric-val">22 vials</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Current Shortage</span>
+                    <span class="feature-metric-val">17 vials</span>
+                  </div>
+                </div>
               </div>
 
               <div class="feature-panel" role="tabpanel" id="panel-expiry" aria-labelledby="tab-expiry" hidden>
-                <h3>Use the earliest-expiring stock first</h3>
+                <h3>Scenario 2: Find available stock at a nearby clinic</h3>
                 <p>
-                  See how much of each batch the clinic can use before its expiry date. The remainder is a candidate for
-                  transfer.
+                  Metro Medical B is 6 hours away by road and holds 100 vials, including 40 vials expiring in 22 days.
+                  Local usage can only consume part of that batch before expiry.
                 </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Donor Usable Stock</span>
+                    <span class="feature-metric-val">100 vials</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Expiring Risk (30d)</span>
+                    <span class="feature-metric-val">18 vials</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Transit Time</span>
+                    <span class="feature-metric-val">6 hours</span>
+                  </div>
+                </div>
               </div>
 
               <div
@@ -156,11 +230,25 @@
                 aria-labelledby="tab-redistribution"
                 hidden
               >
-                <h3>Check the batch, the route and the donor</h3>
+                <h3>Scenario 3: Recommend a safe inter-clinic transfer</h3>
                 <p>
-                  Review the proposed quantity, arrival time and stock left at the sending clinic before approving a
-                  simulated transfer.
+                  MedBeacon checks storage compatibility, expiry dates, and safety buffers, then recommends transferring
+                  15 vials from Metro Medical B so District General A stays stocked without hurting the sender.
                 </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Suggested Transfer</span>
+                    <span class="feature-metric-val">15 vials</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Remaining Needed</span>
+                    <span class="feature-metric-val">2 vials</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Waste Prevented</span>
+                    <span class="feature-metric-val">15 vials</span>
+                  </div>
+                </div>
               </div>
 
               <div
@@ -170,11 +258,25 @@
                 aria-labelledby="tab-procurement"
                 hidden
               >
-                <h3>Account for stock already on its way</h3>
+                <h3>Scenario 4: Prevent future shortages ahead of time</h3>
                 <p>
-                  See the remaining shortage after incoming orders and transfers. Review the recommended order quantity
-                  and timing.
+                  When a demand spike hits or no nearby donor is available, MedBeacon recommends the exact supplier
+                  order quantity needed and lets teams test demand increases safely in advance.
                 </p>
+                <div class="feature-metrics">
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Pending Orders</span>
+                    <span class="feature-metric-val">Counted automatically</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">What-If Testing</span>
+                    <span class="feature-metric-val">+25% to +50% demand</span>
+                  </div>
+                  <div class="feature-metric-box">
+                    <span class="feature-metric-label">Reset Anytime</span>
+                    <span class="feature-metric-val">1-click Demo Reset</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -183,12 +285,13 @@
 
       <footer class="landing-footer">
         <span>
-          MedBeacon uses synthetic supply-chain data for decision support and does not execute real clinical or
-          logistics actions.
+          MedBeacon Demo Mode — Sample clinic inventory data only. Does not contain real patient data or dispatch real
+          shipments.
         </span>
         <div class="footer-links">
-          <a href="/app">Command Center</a>
-          <a href="/app/methodology">Methodology</a>
+          <a href="/app">Open Workspace</a>
+          <a href="/app/forecasts">Shortages &amp; Forecast</a>
+          <a href="/app/redistribution">Stock Transfers</a>
         </div>
       </footer>
     </div>

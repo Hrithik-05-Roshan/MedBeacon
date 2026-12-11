@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * AI Decision Center controller (/app/advisor).
+ * Ask a Question assistant controller (/app/advisor).
  */
 
 import { clearNode, el } from '../../dom.js';
@@ -11,11 +11,11 @@ import { errorMessage } from '../../safe.js';
 import { clearFieldError, setFieldError } from '../status.js';
 
 const QUICK_PROMPTS = [
-  'Which facilities are most vulnerable to stockouts?',
+  'Which clinics are most likely to run out soon?',
   'Why is Medicine X running out at Facility A?',
-  'Which facility can supply Medicine X safely?',
-  'Which shortages cannot be resolved by redistribution?',
-  'Which batches will expire before being used?',
+  'Which clinic can safely send Medicine X?',
+  'Which shortages still need a supplier order?',
+  'Which batches are expiring before they get used?',
   'What happens if demand increases by 25%?',
 ];
 const MIN_QUERY_LEN = 2;
@@ -44,7 +44,7 @@ async function executeAdvisorQuery(ctx, input, errEl, outputSlot, text) {
     clearNode(outputSlot);
     outputSlot.appendChild(renderAdvisorAnswer(ctx.doc, resp));
   } catch (err) {
-    ctx.status.showError(errorMessage(err, 'Advisor query failed.'));
+    ctx.status.showError(errorMessage(err, 'Unable to answer question.'));
   }
 }
 
@@ -64,7 +64,7 @@ function buildAdvisorForm(ctx, outputSlot) {
         id: 'adv-query',
         type: 'text',
         maxlength: '500',
-        placeholder: 'Ask about stockouts, expiry risks, donors, or demand shocks…',
+        placeholder: 'Ask a plain question about stock shortages, expiring batches, or nearby transfers…',
       },
     })
   );
@@ -81,24 +81,22 @@ function buildAdvisorForm(ctx, outputSlot) {
 
   const grp = el(doc, 'div', { className: 'field-group' });
   grp.append(
-    el(doc, 'label', { text: 'Ask MedBeacon Decision Intelligence', attrs: { for: 'adv-query' } }),
+    el(doc, 'label', { text: 'Ask about clinic stock, shortages, or transfers', attrs: { for: 'adv-query' } }),
     input,
     errEl,
   );
   const row = el(doc, 'div', { className: 'toolbar' });
-  row.appendChild(
-    el(doc, 'button', { className: 'btn-dark btn-sm', text: 'Analyze Live Network', attrs: { type: 'submit' } }),
-  );
+  row.appendChild(el(doc, 'button', { className: 'btn-dark btn-sm', text: 'Get Answer', attrs: { type: 'submit' } }));
   form.append(chips, grp, row);
   form.addEventListener('submit', (evt) => {
     evt.preventDefault();
     void executeAdvisorQuery(ctx, input, errEl, outputSlot, input.value);
   });
-  return renderPanelCard(doc, 'Decision Support Query Workbench', [form]);
+  return renderPanelCard(doc, 'Common Supply Questions', [form]);
 }
 
 /**
- * Renders the AI Decision Center route.
+ * Renders the Ask a Question workspace view.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */
@@ -108,8 +106,8 @@ export async function renderAdvisorRoute(ctx) {
   viewEl.appendChild(
     renderPageHeader(
       doc,
-      'AI Decision Center',
-      'Natural-language and structured intelligence strictly grounded in verified server computations',
+      'Ask a Supply Question',
+      'Get direct answers calculated from your current clinic stock, usage rates, and transfer rules',
     ),
   );
   const outputSlot = el(doc, 'div', {

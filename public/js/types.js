@@ -143,6 +143,15 @@
  */
 
 /**
+ * @typedef {object} RedistributionShortageReport
+ * @property {string} destinationFacilityId
+ * @property {string} medicineId
+ * @property {number} recipientNeedUnits
+ * @property {number} resolvedUnits
+ * @property {number} unresolvedUnits
+ */
+
+/**
  * @typedef {object} ProcurementRecommendation
  * @property {string} recommendationId
  * @property {string} facilityId
@@ -151,6 +160,7 @@
  * @property {number} usableOnHand
  * @property {number} incomingConfirmedPoUnits
  * @property {number} approvedInboundTransferUnits
+ * @property {number} coveredByRedistributionUnits
  * @property {number} inventoryPosition
  * @property {number} effectivePositionAfterRedistribution
  * @property {number} safetyStockUnits

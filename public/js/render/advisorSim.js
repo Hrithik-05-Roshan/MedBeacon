@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * Pure DOM builders for the AI Decision Center (/app/advisor) and What-If Simulator (/app/simulate).
+ * Pure DOM builders for Ask a Question (/app/advisor) and What-If Planner (/app/simulate).
  */
 
+import { facilityLabel, medicineLabel } from '../catalog.js';
 import { el } from '../dom.js';
 import { safeHttpUrl } from '../safe.js';
 import { renderForecastTrajectoryChart } from './charts.js';
@@ -10,7 +11,7 @@ import { renderBadge, renderPanelCard } from './parts.js';
 import { renderKpiGrid, renderTableCard } from './views.js';
 
 /**
- * Renders the grounded AI Advisor response card.
+ * Renders the grounded Q&A answer card.
  * @param {Document} doc
  * @param {import('../app/contextTypes.js').AdvisorQueryResponse} resp
  * @returns {HTMLElement}
@@ -18,8 +19,8 @@ import { renderKpiGrid, renderTableCard } from './views.js';
 export function renderAdvisorAnswer(doc, resp) {
   const modeSpec =
     resp.mode === 'gemini_verified'
-      ? { label: 'Gemini-Assisted · Numerically Verified', tone: 'ok', icon: 'sparkle' }
-      : { label: 'Deterministic Grounded Engine', tone: 'info', icon: 'shield' };
+      ? { label: 'AI Assisted · Verified Against Stock Data', tone: 'ok', icon: 'sparkle' }
+      : { label: 'Calculated From Current Stock Data', tone: 'info', icon: 'shield' };
 
   const nodes = [renderBadge(doc, modeSpec), el(doc, 'p', { text: resp.answerSummary })];
 
@@ -49,7 +50,7 @@ export function renderAdvisorAnswer(doc, resp) {
     }
     nodes.push(acts);
   }
-  return renderPanelCard(doc, 'Grounded Intelligence Answer', nodes);
+  return renderPanelCard(doc, 'Answer & Next Steps', nodes);
 }
 
 /**
@@ -63,24 +64,24 @@ function buildSimKpiGrid(doc, result) {
   const simAlerts = result.simulated.criticalAlerts + result.simulated.highAlerts;
   return renderKpiGrid(doc, [
     {
-      label: 'Critical/High Alerts Reduced',
+      label: 'Shortage Warnings Reduced',
       value: String(d.stockoutsPrevented),
-      meta: `Baseline ${String(baseAlerts)} -> Sim ${String(simAlerts)}`,
+      meta: `Before: ${String(baseAlerts)} warnings -> After: ${String(simAlerts)}`,
     },
     {
-      label: 'Shortage Units Reduced',
-      value: String(d.shortageUnitsReduced),
-      meta: `From ${String(result.baseline.totalShortageUnits)} to ${String(result.simulated.totalShortageUnits)}`,
+      label: 'Total Shortage Reduced',
+      value: `${String(d.shortageUnitsReduced)} units`,
+      meta: `From ${String(result.baseline.totalShortageUnits)} to ${String(result.simulated.totalShortageUnits)} units`,
     },
     {
-      label: 'Expiry Wastage Avoided',
+      label: 'Expiry Waste Avoided',
       value: `${String(d.expiryWastageUnitsAvoided)} units`,
       meta: `$${String(d.expiryLossUsdAvoided)} saved`,
     },
     {
-      label: 'Net Procurement Delta',
+      label: 'Order Spend Difference',
       value: `$${String(d.procurementCostDeltaUsd)}`,
-      meta: `Sim total $${String(result.simulated.totalProcurementCostUsd)}`,
+      meta: `Planned total $${String(result.simulated.totalProcurementCostUsd)}`,
     },
   ]);
 }
@@ -92,7 +93,7 @@ function buildSimKpiGrid(doc, result) {
  */
 function buildSimComparisonTable(doc, result) {
   const rows = result.facilityMedicineComparisons.map((c) => [
-    `${c.facilityId} · ${c.medicineId}`,
+    `${facilityLabel(c.facilityId)} · ${medicineLabel(c.medicineId)}`,
     el(doc, 'span', {
       className: 'tabular',
       text: c.baselineDaysRemaining !== null ? `${String(c.baselineDaysRemaining)}d` : '>90d',
@@ -103,26 +104,26 @@ function buildSimComparisonTable(doc, result) {
     }),
     el(doc, 'span', {
       className: 'tabular',
-      text: `${String(c.baselineShortageUnits)} -> ${String(c.simulatedShortageUnits)}`,
+      text: `${String(c.baselineShortageUnits)} -> ${String(c.simulatedShortageUnits)} units`,
     }),
     c.actionApplied,
   ]);
   return renderTableCard(
     doc,
     [
-      { key: 'pair', label: 'Facility & Medicine' },
-      { key: 'base', label: 'Baseline Days' },
-      { key: 'sim', label: 'Simulated Days' },
-      { key: 'short', label: 'Shortage Delta' },
-      { key: 'act', label: 'Mode' },
+      { key: 'pair', label: 'Clinic & Medicine' },
+      { key: 'base', label: 'Current Days Left' },
+      { key: 'sim', label: 'After Test Days Left' },
+      { key: 'short', label: 'Shortage Change' },
+      { key: 'act', label: 'Response Applied' },
     ],
     rows,
-    { label: 'Baseline versus simulated scenario comparison' },
+    { label: 'Before and after scenario comparison table' },
   );
 }
 
 /**
- * Renders the side-by-side Baseline vs Simulated comparison view.
+ * Renders the side-by-side What-If comparison view.
  * @param {Document} doc
  * @param {import('../app/contextTypes.js').ScenarioSimulationResult} result
  * @param {import('../types.js').StockoutForecast | undefined} sampleForecast
@@ -135,8 +136,8 @@ export function renderSimulationResults(doc, result, sampleForecast) {
   if (sampleForecast) {
     wrap.appendChild(
       renderForecastTrajectoryChart(doc, {
-        title: `Baseline vs Simulated Trajectory (${sampleForecast.facilityId} · ${sampleForecast.medicineId})`,
-        subtitle: 'Compares unmitigated baseline FEFO burn against simulated shock/intervention trajectory.',
+        title: `Stock Projection: ${facilityLabel(sampleForecast.facilityId)} · ${medicineLabel(sampleForecast.medicineId)}`,
+        subtitle: 'Compares normal usage vs. tested demand shock and recommended actions.',
         forecast: sampleForecast,
         interventionTrajectory: result.simulated.samplePairTrajectory,
       }),

@@ -1,8 +1,9 @@
 // @ts-check
 /**
- * Pure DOM builders for Forecasts, Expiry Intelligence, and Redistribution inspectors.
+ * Pure DOM builders for Forecast details, Expiry schedules, and Stock Transfers.
  */
 
+import { facilityLabel, formatMedicineQty, medicineLabel } from '../catalog.js';
 import { el } from '../dom.js';
 import { lookup, percent } from '../safe.js';
 import { renderForecastTrajectoryChart } from './charts.js';
@@ -18,6 +19,16 @@ const TRANSFER_NEXT_MAP = {
   in_transit: ['completed'],
 };
 
+/** @type {Record<string, string>} */
+const TRANSFER_BTN_LABELS = {
+  under_review: 'Review',
+  approved: 'Approve',
+  rejected: 'Reject',
+  in_transit: 'Mark in transit',
+  cancelled: 'Cancel',
+  completed: 'Mark delivered',
+};
+
 /**
  * @param {Document} doc
  * @param {import('../types.js').StockoutForecast} item
@@ -28,15 +39,15 @@ function buildInspectorDrivers(doc, item) {
   for (const driver of item.contributingFactors) {
     driversList.appendChild(el(doc, 'li', { className: 'driver-item', text: driver }));
   }
-  const backtestText =
-    item.backtest.mae !== null
-      ? `Model: ${item.modelUsed} · Rolling 14d Backtest MAE ${String(item.backtest.mae)}, RMSE ${String(item.backtest.rmse)}, WAPE ${percent(item.backtest.wape)} (${String(item.backtest.residualCount)} residuals)`
-      : `Model: ${item.modelUsed} · Calibration: ${item.calibrationMethod} (${String(item.observedDaysCount)} observed days)`;
-  return renderPanelCard(doc, 'Contributing Drivers & Validation', [el(doc, 'p', { text: backtestText }), driversList]);
+  const summary =
+    item.backtest.wape !== null
+      ? `Prediction check across 14 recent periods shows ${percent(item.backtest.wape)} average error (${String(item.observedDaysCount)} logged days).`
+      : `Calculated from ${String(item.observedDaysCount)} days of recent clinic usage.`;
+  return renderPanelCard(doc, 'Why this prediction was triggered', [el(doc, 'p', { text: summary }), driversList]);
 }
 
 /**
- * Renders the 2-column Forecast Inspector for a selected facility-medicine pair.
+ * Renders the 2-column Forecast Inspector for a selected clinic-medicine pair.
  * @param {Document} doc
  * @param {import('../types.js').StockoutForecast} item
  * @returns {HTMLElement}
@@ -44,33 +55,32 @@ function buildInspectorDrivers(doc, item) {
 export function renderForecastInspector(doc, item) {
   const layout = el(doc, 'div', { className: 'card-layout' });
   const mainCol = el(doc, 'div');
+  const reqStock = item.safetyStockUnits + Math.ceil(item.leadTimeDays * item.forecastDailyDemand);
   mainCol.appendChild(
     renderForecastTrajectoryChart(doc, {
-      title: `FEFO Trajectory: ${item.facilityId} · ${item.medicineId}`,
-      subtitle: `Usable stock ${String(item.usableOnHand)} burning at ${String(item.forecastDailyDemand)}/day.`,
+      title: `Stock Outlook: ${facilityLabel(item.facilityId)} · ${medicineLabel(item.medicineId)}`,
+      subtitle: `Available ${formatMedicineQty(item.usableOnHand, item.medicineId)} vs. required ${formatMedicineQty(reqStock, item.medicineId)}.`,
       forecast: item,
     }),
   );
   mainCol.appendChild(buildInspectorDrivers(doc, item));
-  const probText = item.stockoutProbability !== null ? percent(item.stockoutProbability) : 'Withheld (<10 residuals)';
+
   const actionLink = el(doc, 'a', {
     className: 'btn-dark btn-sm',
-    text: 'Check Redistribution Options',
+    text: 'Find Transfer Options',
     attrs: { href: `/app/redistribution?medicine=${encodeURIComponent(item.medicineId)}` },
   });
   const aside = renderProfileCard(doc, {
     badge: urgencyBadge(item.urgency),
-    title: `${item.facilityId} · ${item.medicineId}`,
-    subtitle: item.estimatedStockoutDate
-      ? `Predicted stockout: ${item.estimatedStockoutDate}`
-      : 'No stockout inside 90d horizon',
+    title: `${medicineLabel(item.medicineId)}`,
+    subtitle: `${facilityLabel(item.facilityId)} · ${item.estimatedStockoutDate ? `Predicted empty: ${item.estimatedStockoutDate}` : 'Safe past 90 days'}`,
     stats: [
+      { label: 'Available', value: formatMedicineQty(item.usableOnHand, item.medicineId) },
+      { label: 'Required', value: formatMedicineQty(reqStock, item.medicineId) },
       {
-        label: 'Days Left',
-        value: item.daysOfStockRemaining !== null ? `${String(item.daysOfStockRemaining)}d` : '>90d',
+        label: 'Shortage',
+        value: item.expectedShortageUnits > 0 ? formatMedicineQty(item.expectedShortageUnits, item.medicineId) : '0',
       },
-      { label: 'Daily Burn', value: `${String(item.forecastDailyDemand)}/d` },
-      { label: 'Stockout Prob.', value: probText },
     ],
     actions: [actionLink],
     bodyNodes: [renderExplanationBlock(doc, item.explanation)],
@@ -103,26 +113,63 @@ function buildCandidatesTable(doc, candidates, canPropose, onPropose) {
       onPropose(c);
     });
     return [
-      `${c.sourceFacilityId} -> ${c.destinationFacilityId}`,
-      `${c.medicineId} (${c.lotNumber})`,
-      el(doc, 'span', { className: 'tabular', text: `${String(c.quantity)} units` }),
-      el(doc, 'span', { className: 'tabular', text: `${String(c.transitHours)}h · Score ${String(c.score)}` }),
-      el(doc, 'span', { className: 'tabular', text: `${String(c.wastageAvoidedUnits)} saved` }),
+      `${facilityLabel(c.sourceFacilityId)} -> ${facilityLabel(c.destinationFacilityId)}`,
+      `${medicineLabel(c.medicineId)} (${c.lotNumber})`,
+      el(doc, 'span', { className: 'tabular', text: formatMedicineQty(c.quantity, c.medicineId) }),
+      el(doc, 'span', { className: 'tabular', text: formatMedicineQty(c.donorStockAfterTransfer, c.medicineId) }),
+      el(doc, 'span', {
+        className: 'tabular',
+        text: `${String(c.transitHours)}h · ${String(c.wastageAvoidedUnits)} saved`,
+      }),
       btn,
     ];
   });
   return renderTableCard(
     doc,
     [
-      { key: 'route', label: 'Route' },
-      { key: 'lot', label: 'Medicine & Lot' },
-      { key: 'qty', label: 'Qty' },
-      { key: 'score', label: 'Transit & Score' },
-      { key: 'waste', label: 'Expiry Saved' },
+      { key: 'route', label: 'From -> To Clinic' },
+      { key: 'lot', label: 'Medicine & Batch' },
+      { key: 'qty', label: 'Suggested Transfer' },
+      { key: 'left', label: 'Sender Keeps' },
+      { key: 'waste', label: 'Transit & Expiry Saved' },
       { key: 'act', label: 'Action' },
     ],
     rows,
-    { label: 'Constraint-verified redistribution candidates' },
+    { label: 'Recommended clinic stock transfers' },
+  );
+}
+
+/**
+ * @param {Document} doc
+ * @param {import('../types.js').RedistributionShortageReport[]} reports
+ * @returns {HTMLElement | null}
+ */
+function buildRemainingNeedTable(doc, reports) {
+  const active = reports.filter((r) => r.recipientNeedUnits > 0);
+  if (active.length === 0) {
+    return null;
+  }
+  const rows = active.map((r) => [
+    facilityLabel(r.destinationFacilityId),
+    medicineLabel(r.medicineId),
+    el(doc, 'span', { className: 'tabular', text: formatMedicineQty(r.recipientNeedUnits, r.medicineId) }),
+    el(doc, 'span', { className: 'tabular', text: formatMedicineQty(r.resolvedUnits, r.medicineId) }),
+    el(doc, 'span', {
+      className: 'tabular',
+      text: r.unresolvedUnits > 0 ? formatMedicineQty(r.unresolvedUnits, r.medicineId) : 'Fully covered',
+    }),
+  ]);
+  return renderTableCard(
+    doc,
+    [
+      { key: 'fac', label: 'Clinic Needing Stock' },
+      { key: 'med', label: 'Medicine' },
+      { key: 'need', label: 'Total Shortage' },
+      { key: 'cov', label: 'Suggested Transfer' },
+      { key: 'rem', label: 'Remaining Requirement' },
+    ],
+    rows,
+    { label: 'Shortage coverage and remaining requirement summary' },
   );
 }
 
@@ -137,7 +184,7 @@ function buildTransfersTable(doc, transfers, canApprove, onTransition) {
   const rows = transfers.map((tr) => {
     const acts = el(doc, 'div', { className: 'toolbar' });
     for (const next of lookup(TRANSFER_NEXT_MAP, tr.status, [])) {
-      const actionLabel = next.replace('_', ' ');
+      const actionLabel = lookup(TRANSFER_BTN_LABELS, next, next.replace('_', ' '));
       const b = /** @type {HTMLButtonElement} */ (
         el(doc, 'button', {
           className: 'btn-light btn-sm',
@@ -153,8 +200,9 @@ function buildTransfersTable(doc, transfers, canApprove, onTransition) {
     }
     return [
       tr.id,
-      `${tr.sourceFacilityId} -> ${tr.destinationFacilityId} (${tr.medicineId})`,
-      el(doc, 'span', { className: 'tabular', text: `${String(tr.quantity)} (${tr.lotNumber})` }),
+      `${facilityLabel(tr.sourceFacilityId)} -> ${facilityLabel(tr.destinationFacilityId)}`,
+      `${medicineLabel(tr.medicineId)} (${tr.lotNumber})`,
+      el(doc, 'span', { className: 'tabular', text: formatMedicineQty(tr.quantity, tr.medicineId) }),
       renderBadge(doc, transferBadge(tr.status)),
       acts,
     ];
@@ -163,25 +211,30 @@ function buildTransfersTable(doc, transfers, canApprove, onTransition) {
     doc,
     [
       { key: 'id', label: 'Transfer ID' },
-      { key: 'path', label: 'Route & Medicine' },
+      { key: 'path', label: 'Route' },
+      { key: 'med', label: 'Medicine & Batch' },
       { key: 'qty', label: 'Quantity' },
-      { key: 'status', label: 'Workflow State' },
-      { key: 'act', label: 'Transitions' },
+      { key: 'status', label: 'Status' },
+      { key: 'act', label: 'Actions' },
     ],
     rows,
-    { label: 'Active transfer workflow records' },
+    { label: 'Active and completed clinic transfers' },
   );
 }
 
 /**
- * Renders the Redistribution candidate / workflow inspector.
+ * Renders the Redistribution candidates, remaining requirement summary, and transfer workflows.
  * @param {Document} doc
- * @param {{ candidates: import('../types.js').RedistributionCandidate[]; transfers: import('../types.js').TransferRecord[]; canPropose: boolean; canApprove: boolean; onPropose: (c: import('../types.js').RedistributionCandidate) => void; onTransition: (id: string, nextStatus: string) => void }} opts
+ * @param {{ candidates: import('../types.js').RedistributionCandidate[]; shortageReports?: import('../types.js').RedistributionShortageReport[]; transfers: import('../types.js').TransferRecord[]; canPropose: boolean; canApprove: boolean; onPropose: (c: import('../types.js').RedistributionCandidate) => void; onTransition: (id: string, nextStatus: string) => void }} opts
  * @returns {HTMLElement}
  */
 export function renderRedistributionContent(doc, opts) {
   const wrap = el(doc, 'div');
   wrap.appendChild(buildCandidatesTable(doc, opts.candidates, opts.canPropose, opts.onPropose));
+  const summaryTable = buildRemainingNeedTable(doc, opts.shortageReports ?? []);
+  if (summaryTable) {
+    wrap.appendChild(summaryTable);
+  }
   const first = opts.candidates[0];
   if (first) {
     const checks = el(doc, 'ul', { className: 'constraint-list' });
@@ -189,14 +242,14 @@ export function renderRedistributionContent(doc, opts) {
       checks.appendChild(
         el(doc, 'li', {
           className: 'constraint-item',
-          text: `${ch.passed ? 'PASS' : 'WARN'} · ${ch.constraint}: ${ch.detail}`,
+          text: `${ch.passed ? 'OK' : 'Check'} · ${ch.constraint}: ${ch.detail}`,
         }),
       );
     }
     wrap.appendChild(
       renderPanelCard(
         doc,
-        `Top Candidate Constraint Verification (${first.sourceFacilityId} -> ${first.destinationFacilityId})`,
+        `Safety Checks Passed (${facilityLabel(first.sourceFacilityId)} -> ${facilityLabel(first.destinationFacilityId)})`,
         [checks],
       ),
     );
@@ -206,7 +259,7 @@ export function renderRedistributionContent(doc, opts) {
 }
 
 /**
- * Renders batch expiry intelligence table with exclusion badges.
+ * Renders batch expiry schedule with plain-English exclusion labels.
  * @param {Document} doc
  * @param {import('../types.js').BatchExpiryAssessment[]} items
  * @returns {HTMLElement}
@@ -214,25 +267,30 @@ export function renderRedistributionContent(doc, opts) {
 export function renderExpiryTable(doc, items) {
   const rows = items.map((e) => [
     e.lotNumber,
-    `${e.facilityId} · ${e.medicineId}`,
+    facilityLabel(e.facilityId),
+    medicineLabel(e.medicineId),
     el(doc, 'span', { className: 'tabular', text: `${e.expiryDate} (${String(e.daysToExpiry)}d)` }),
-    el(doc, 'span', { className: 'tabular', text: String(e.quantityOnHand) }),
-    el(doc, 'span', { className: 'tabular', text: `${String(e.unitsAtRisk)} ($${String(e.estimatedLossUsd)})` }),
+    el(doc, 'span', { className: 'tabular', text: formatMedicineQty(e.quantityOnHand, e.medicineId) }),
+    el(doc, 'span', {
+      className: 'tabular',
+      text: `${formatMedicineQty(e.unitsAtRisk, e.medicineId)} ($${String(e.estimatedLossUsd)})`,
+    }),
     renderBadge(doc, expiryBadge(e.category)),
     e.recommendedAction.replace('_', ' '),
   ]);
   return renderTableCard(
     doc,
     [
-      { key: 'lot', label: 'Lot #' },
-      { key: 'pair', label: 'Facility & Medicine' },
-      { key: 'exp', label: 'Expiry Date' },
-      { key: 'qty', label: 'On Hand' },
-      { key: 'risk', label: 'Projected Excess' },
-      { key: 'cat', label: 'Classification' },
-      { key: 'act', label: 'Action' },
+      { key: 'lot', label: 'Batch #' },
+      { key: 'fac', label: 'Clinic' },
+      { key: 'med', label: 'Medicine' },
+      { key: 'exp', label: 'Expires On' },
+      { key: 'qty', label: 'Total Stock' },
+      { key: 'risk', label: 'May Go Unused' },
+      { key: 'cat', label: 'Status' },
+      { key: 'act', label: 'Next Step' },
     ],
     rows,
-    { label: 'Batch expiry intelligence schedule' },
+    { label: 'Expiring medicine batches table' },
   );
 }

@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * Batch Expiry Intelligence workspace controller (/app/expiry).
+ * Batch Expiry panel helper rendered inside Inventory & Expiry (/app/inventory & /app/expiry).
  */
 
 import { clearNode, el } from '../../dom.js';
-import { renderKpiGrid, renderPageHeader } from '../../render/views.js';
+import { renderKpiGrid } from '../../render/views.js';
 import { renderExpiryTable } from '../../render/workspaces.js';
 
 const WIN_7 = 7;
@@ -22,10 +22,10 @@ const WINDOWS = [WIN_7, WIN_15, WIN_30, WIN_60, WIN_90];
  */
 function buildWindowSelect(doc, activeWin, onChange) {
   const winSel = /** @type {HTMLSelectElement} */ (
-    el(doc, 'select', { className: 'field-control', attrs: { id: 'exp-win', 'aria-label': 'Expiry lookahead window' } })
+    el(doc, 'select', { className: 'field-control', attrs: { id: 'exp-win', 'aria-label': 'Expiry lookahead days' } })
   );
   for (const w of WINDOWS) {
-    const opt = el(doc, 'option', { text: `${String(w)}-day window`, attrs: { value: String(w) } });
+    const opt = el(doc, 'option', { text: `Next ${String(w)} days`, attrs: { value: String(w) } });
     if (w === activeWin) {
       opt.setAttribute('selected', 'selected');
     }
@@ -38,69 +38,56 @@ function buildWindowSelect(doc, activeWin, onChange) {
 }
 
 /**
- * @param {Document} doc
- * @param {HTMLElement} viewEl
- * @param {import('../contextTypes.js').ExpiryResponse} data
- * @param {HTMLSelectElement} winSel
- * @param {string} search
- * @returns {void}
- */
-function paintExpiryView(doc, viewEl, data, winSel, search) {
-  const filtered = data.assessments.filter(
-    (a) => !search || `${a.lotNumber} ${a.facilityId} ${a.medicineId} ${a.category}`.toLowerCase().includes(search),
-  );
-  clearNode(viewEl);
-  viewEl.append(
-    renderPageHeader(
-      doc,
-      'Batch Expiry Intelligence',
-      'FEFO local absorption projection and strict exclusion of expired/quarantined batches',
-      [winSel],
-    ),
-    renderKpiGrid(doc, [
-      {
-        label: 'Flagged Lots',
-        value: String(data.summary.totalBatchesFlagged),
-        meta: `Within ${String(data.windowDays)}d or non-usable`,
-      },
-      {
-        label: 'Usable Units At Risk',
-        value: String(data.summary.usableUnitsAtRisk),
-        meta: 'Projected unconsumed before expiry',
-      },
-      {
-        label: 'Avoidable Value Loss',
-        value: `$${String(data.summary.estimatedLossUsd)}`,
-        meta: 'Estimated unit cost exposure',
-      },
-      {
-        label: 'Excluded Non-Usable',
-        value: String(data.summary.excludedUnits),
-        meta: 'Expired/quarantined excluded from supply',
-      },
-    ]),
-    renderExpiryTable(doc, filtered),
-  );
-}
-
-/**
- * Renders batch expiry intelligence workspace.
+ * Renders the Expiring Stock KPI strip, lookahead window selector, and expiry table into container.
  * @param {import('../contextTypes.js').RouteContext} ctx
+ * @param {HTMLElement} slot
  * @returns {Promise<void>}
  */
-export async function renderExpiryRoute(ctx) {
-  const { doc, api, state, viewEl, url } = ctx;
+export async function renderExpiryTabContent(ctx, slot) {
+  const { doc, api, state, url } = ctx;
   let windowDays = WIN_30;
   const facilityParam = url.searchParams.get('facility') ?? '';
 
   const loadAndPaint = async () => {
     const queryUrl = `/api/expiry?windowDays=${String(windowDays)}${facilityParam ? `&facilityId=${encodeURIComponent(facilityParam)}` : ''}`;
     const data = /** @type {import('../contextTypes.js').ExpiryResponse} */ (await api.get(queryUrl, ctx.signal));
+    const search = state.get().searchQuery;
+    const filtered = data.assessments.filter(
+      (a) => !search || `${a.lotNumber} ${a.facilityId} ${a.medicineId} ${a.category}`.toLowerCase().includes(search),
+    );
     const winSel = buildWindowSelect(doc, windowDays, (next) => {
       windowDays = next;
       void loadAndPaint();
     });
-    paintExpiryView(doc, viewEl, data, winSel, state.get().searchQuery);
+    const bar = el(doc, 'div', { className: 'toolbar' });
+    bar.append(el(doc, 'label', { text: 'Show batches expiring within:', attrs: { for: 'exp-win' } }), winSel);
+    clearNode(slot);
+    slot.append(
+      bar,
+      renderKpiGrid(doc, [
+        {
+          label: 'Batches Flagged',
+          value: String(data.summary.totalBatchesFlagged),
+          meta: `Expiring in ${String(data.windowDays)} days or excluded`,
+        },
+        {
+          label: 'Units At Risk of Waste',
+          value: `${String(data.summary.usableUnitsAtRisk)} units`,
+          meta: 'Unlikely to be dispensed before expiry',
+        },
+        {
+          label: 'Value At Risk',
+          value: `$${String(data.summary.estimatedLossUsd)}`,
+          meta: 'Estimated cost if left unused',
+        },
+        {
+          label: 'Excluded Non-Usable',
+          value: `${String(data.summary.excludedUnits)} units`,
+          meta: 'Expired or quarantined batches blocked',
+        },
+      ]),
+      renderExpiryTable(doc, filtered),
+    );
   };
 
   await loadAndPaint();

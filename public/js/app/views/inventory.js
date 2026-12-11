@@ -1,11 +1,13 @@
 // @ts-check
 /**
- * Inventory, Facility Profiles (/app/facilities/:id), and simulated dispense controller (/app/inventory).
+ * Consolidated Inventory, Expiring Stock, Clinic Profiles (/app/facilities/:id), and Dispense Log.
  */
 
+import { facilityLabel, formatMedicineQty, medicineLabel } from '../../catalog.js';
 import { clearNode, el } from '../../dom.js';
 import { renderBadge } from '../../render/parts.js';
 import { renderPageHeader, renderTableCard } from '../../render/views.js';
+import { renderExpiryTabContent } from './expiry.js';
 import { buildConsumeForm } from './inventoryForm.js';
 
 /**
@@ -15,7 +17,7 @@ import { buildConsumeForm } from './inventoryForm.js';
  */
 function renderBatchStatusBadge(doc, status) {
   return renderBadge(doc, {
-    label: status,
+    label: status === 'usable' ? 'Usable' : status,
     tone: status === 'usable' ? 'ok' : 'danger',
     icon: status === 'usable' ? 'check' : 'alert',
   });
@@ -37,13 +39,16 @@ async function renderFacilityDetail(ctx, facilityId) {
     renderPageHeader(
       doc,
       fac.name,
-      `${fac.code} · ${fac.region} · Cold storage: ${fac.coldStorageEnabled ? 'Enabled' : 'Disabled'} (${String(fac.coldStorageCapacityUnits)} cap)`,
+      `${fac.region} · Cold storage: ${fac.coldStorageEnabled ? 'Available' : 'Ambient only'} (${String(fac.coldStorageCapacityUnits)} unit capacity)`,
     ),
   );
   const batchRows = detail.batches.map((b) => [
     b.lotNumber,
-    b.medicineId,
-    el(doc, 'span', { className: 'tabular', text: `${String(b.quantityOnHand)} (res ${String(b.reservedQuantity)})` }),
+    medicineLabel(b.medicineId),
+    el(doc, 'span', {
+      className: 'tabular',
+      text: `${formatMedicineQty(b.quantityOnHand, b.medicineId)} (${String(b.reservedQuantity)} reserved)`,
+    }),
     b.expiryDate,
     renderBatchStatusBadge(doc, b.status),
   ]);
@@ -51,14 +56,14 @@ async function renderFacilityDetail(ctx, facilityId) {
     renderTableCard(
       doc,
       [
-        { key: 'lot', label: 'Lot #' },
+        { key: 'lot', label: 'Batch #' },
         { key: 'med', label: 'Medicine' },
-        { key: 'qty', label: 'On Hand' },
-        { key: 'exp', label: 'Expiry' },
+        { key: 'qty', label: 'Stock On Hand' },
+        { key: 'exp', label: 'Expiry Date' },
         { key: 'st', label: 'Status' },
       ],
       batchRows,
-      { label: 'Facility inventory batches' },
+      { label: 'Clinic inventory batches' },
     ),
   );
 }
@@ -71,25 +76,27 @@ async function renderFacilityDetail(ctx, facilityId) {
 function buildFacDirectoryCard(doc, facilities) {
   const facRows = facilities.map((fh) => [
     el(doc, 'a', {
-      text: `${fh.facility.code} · ${fh.facility.name}`,
+      text: facilityLabel(fh.facility.id),
       attrs: { href: `/app/facilities/${fh.facility.id}` },
     }),
     fh.facility.region,
-    fh.facility.coldStorageEnabled ? '2–8°C Ready' : 'Ambient Only',
-    el(doc, 'span', { className: 'tabular', text: String(fh.totalUsableUnits) }),
-    el(doc, 'span', { className: 'tabular', text: String(fh.excludedUnits) }),
+    fh.facility.coldStorageEnabled ? '2–8°C Cold Chain Ready' : 'Room Temp Only',
+    el(doc, 'span', { className: 'tabular', text: `${String(fh.totalUsableUnits)} units` }),
+    el(doc, 'span', { className: 'tabular', text: `${String(fh.expiringUnits30d)} units` }),
+    el(doc, 'span', { className: 'tabular', text: `${String(fh.excludedUnits)} units` }),
   ]);
   return renderTableCard(
     doc,
     [
-      { key: 'f', label: 'Facility' },
+      { key: 'f', label: 'Clinic / Facility' },
       { key: 'r', label: 'Region' },
-      { key: 'c', label: 'Cold Chain' },
-      { key: 'u', label: 'Usable' },
-      { key: 'x', label: 'Excluded' },
+      { key: 'c', label: 'Storage' },
+      { key: 'u', label: 'Available Stock' },
+      { key: 'exp', label: 'Expiring (30d)' },
+      { key: 'x', label: 'Excluded Stock' },
     ],
     facRows,
-    { label: 'Healthcare facility directory' },
+    { label: 'Clinic stock directory' },
   );
 }
 
@@ -101,53 +108,95 @@ function buildFacDirectoryCard(doc, facilities) {
  */
 function buildBatchLedgerCard(doc, batches, query) {
   const batchRows = batches
-    .filter((b) => !query || `${b.lotNumber} ${b.facilityId} ${b.medicineId} ${b.status}`.toLowerCase().includes(query))
+    .filter((b) => {
+      const hay =
+        `${b.lotNumber} ${b.facilityId} ${facilityLabel(b.facilityId)} ${b.medicineId} ${medicineLabel(b.medicineId)} ${b.status}`.toLowerCase();
+      return !query || hay.includes(query);
+    })
     .map((b) => [
       b.lotNumber,
-      el(doc, 'a', { text: b.facilityId, attrs: { href: `/app/facilities/${b.facilityId}` } }),
-      b.medicineId,
-      el(doc, 'span', { className: 'tabular', text: String(b.quantityOnHand) }),
-      el(doc, 'span', { className: 'tabular', text: String(b.reservedQuantity) }),
+      el(doc, 'a', { text: facilityLabel(b.facilityId), attrs: { href: `/app/facilities/${b.facilityId}` } }),
+      medicineLabel(b.medicineId),
+      el(doc, 'span', { className: 'tabular', text: formatMedicineQty(b.quantityOnHand, b.medicineId) }),
+      el(doc, 'span', { className: 'tabular', text: formatMedicineQty(b.reservedQuantity, b.medicineId) }),
       b.expiryDate,
       renderBatchStatusBadge(doc, b.status),
     ]);
   return renderTableCard(
     doc,
     [
-      { key: 'lot', label: 'Lot #' },
-      { key: 'fac', label: 'Facility' },
+      { key: 'lot', label: 'Batch #' },
+      { key: 'fac', label: 'Clinic' },
       { key: 'med', label: 'Medicine' },
-      { key: 'qty', label: 'On Hand' },
+      { key: 'qty', label: 'Available' },
       { key: 'res', label: 'Reserved' },
-      { key: 'exp', label: 'Expiry' },
+      { key: 'exp', label: 'Expiry Date' },
       { key: 'st', label: 'Status' },
     ],
     batchRows,
-    { label: 'Network batch inventory' },
+    { label: 'Medicine batch inventory' },
   );
 }
 
 /**
  * @param {Document} doc
- * @param {import('../../types.js').FacilityHealthEntry[]} facilities
- * @param {import('../../types.js').InventoryBatch[]} batches
- * @param {string} query
- * @returns {{ facTable: HTMLElement; batchTable: HTMLElement }}
+ * @param {'stock' | 'expiry'} activeTab
+ * @param {(tab: 'stock' | 'expiry') => void} onTabSelect
+ * @returns {HTMLElement}
  */
-function buildInventoryTables(doc, facilities, batches, query) {
-  return {
-    facTable: buildFacDirectoryCard(doc, facilities),
-    batchTable: buildBatchLedgerCard(doc, batches, query),
-  };
+function buildInventoryTabs(doc, activeTab, onTabSelect) {
+  const bar = el(doc, 'div', { className: 'tab-bar', attrs: { role: 'tablist', 'aria-label': 'Inventory sections' } });
+  const tabs = [
+    { id: /** @type {const} */ ('stock'), label: 'Stock & Batches' },
+    { id: /** @type {const} */ ('expiry'), label: 'Expiring Soon' },
+  ];
+  for (const t of tabs) {
+    const btn = el(doc, 'button', {
+      className: 'tab-btn',
+      text: t.label,
+      attrs: {
+        type: 'button',
+        role: 'tab',
+        'aria-selected': activeTab === t.id ? 'true' : 'false',
+      },
+    });
+    btn.addEventListener('click', () => {
+      onTabSelect(t.id);
+    });
+    bar.appendChild(btn);
+  }
+  return bar;
 }
 
 /**
- * Renders facility detail (/app/facilities/:id) or network inventory (/app/inventory).
+ * @param {import('../contextTypes.js').RouteContext} ctx
+ * @param {HTMLElement} slot
+ * @param {boolean} canMutate
+ * @returns {Promise<void>}
+ */
+async function renderStockTab(ctx, slot, canMutate) {
+  const { doc, api, state } = ctx;
+  const [facRes, batchRes] = await Promise.all([
+    api.get('/api/facilities', ctx.signal),
+    api.get('/api/inventory/batches', ctx.signal),
+  ]);
+  const typedFac = /** @type {{ facilities: import('../../types.js').FacilityHealthEntry[] }} */ (facRes);
+  const typedBatches = /** @type {{ batches: import('../../types.js').InventoryBatch[] }} */ (batchRes);
+  clearNode(slot);
+  slot.append(
+    buildConsumeForm(ctx, canMutate),
+    buildFacDirectoryCard(doc, typedFac.facilities),
+    buildBatchLedgerCard(doc, typedBatches.batches, state.get().searchQuery),
+  );
+}
+
+/**
+ * Renders facility detail (/app/facilities/:id) or consolidated Inventory & Expiry view.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */
 export async function renderInventoryRoute(ctx) {
-  const { doc, api, state, viewEl, url } = ctx;
+  const { doc, state, viewEl, url } = ctx;
   const session = state.get();
   const facMatch = /^\/app\/facilities\/([^/]+)$/.exec(url.pathname);
   const canMutate = session.role === 'network_coordinator' || session.role === 'facility_pharmacist';
@@ -157,21 +206,30 @@ export async function renderInventoryRoute(ctx) {
     await renderFacilityDetail(ctx, facMatch[1]);
     return;
   }
-  const [facRes, batchRes] = await Promise.all([
-    api.get('/api/facilities', ctx.signal),
-    api.get('/api/inventory/batches', ctx.signal),
-  ]);
-  const typedFac = /** @type {{ facilities: import('../../types.js').FacilityHealthEntry[] }} */ (facRes);
-  const typedBatches = /** @type {{ batches: import('../../types.js').InventoryBatch[] }} */ (batchRes);
-  const tables = buildInventoryTables(doc, typedFac.facilities, typedBatches.batches, session.searchQuery);
-  viewEl.append(
-    renderPageHeader(
-      doc,
-      'Inventory & Facilities',
-      'Batch-level FEFO lots, reserved stock locks, and simulated dispensing',
-    ),
-    buildConsumeForm(ctx, canMutate),
-    tables.facTable,
-    tables.batchTable,
-  );
+
+  let activeTab = url.pathname === '/app/expiry' || url.searchParams.get('tab') === 'expiry' ? 'expiry' : 'stock';
+  const tabSlot = el(doc, 'div');
+
+  const paintPage = async () => {
+    clearNode(viewEl);
+    viewEl.append(
+      renderPageHeader(
+        doc,
+        'Inventory & Expiring Stock',
+        'Check medicine quantities by clinic and batch, flag upcoming expiry dates, and record daily usage',
+      ),
+      buildInventoryTabs(doc, /** @type {'stock' | 'expiry'} */ (activeTab), (next) => {
+        activeTab = next;
+        void paintPage();
+      }),
+      tabSlot,
+    );
+    if (activeTab === 'expiry') {
+      await renderExpiryTabContent(ctx, tabSlot);
+    } else {
+      await renderStockTab(ctx, tabSlot, canMutate);
+    }
+  };
+
+  await paintPage();
 }

@@ -73,7 +73,6 @@ describe('WCAG 2.2 AA Accessibility (axe-core)', () => {
       '/app/advisor',
       '/app/simulate',
       '/app/reports',
-      '/app/methodology',
     ];
 
     for (const route of routes) {

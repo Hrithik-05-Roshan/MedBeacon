@@ -6,14 +6,12 @@
 }
 
 .nf-shell {
-  width: min(680px, 100%);
+  width: min(600px, 100%);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 28px;
-  padding: clamp(28px, 5vw, 56px);
-  box-shadow:
-    0 2px 4px rgb(20 20 20 / 4%),
-    0 10px 30px rgb(20 20 20 / 8%);
+  border-radius: 16px;
+  padding: clamp(28px, 5vw, 44px);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
 }
 
 .nf-code {
@@ -24,22 +22,22 @@
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .nf-title {
   margin: 0 0 12px;
-  font-family: var(--serif);
-  font-size: clamp(2.4rem, 5vw, 3.6rem);
-  font-weight: 400;
-  line-height: 1.02;
+  font-family: var(--sans);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 .nf-desc {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   color: var(--ink-2);
   font-size: 15px;
 }
@@ -57,17 +55,14 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 999px;
+  border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition:
-    transform 180ms var(--ease),
-    background-color 180ms var(--ease);
 }
 
 .nf-btn-primary {
-  background: #151515;
+  background: #0f172a;
   color: #ffffff;
 }
 

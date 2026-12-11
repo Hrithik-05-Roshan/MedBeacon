@@ -49,25 +49,33 @@ describe('Interactive End-to-End Workspace Flows & XSS Resistance', () => {
     const ws = initWorkspace(doc, dom.window as unknown as Window);
     await ws.ready;
 
-    expect(doc.body.textContent).toContain('Network Supply Command Center');
+    expect(doc.body.textContent).toContain('Supply Overview');
+    expect(doc.body.textContent).toContain('Demo Mode · Sample Data');
     expect(doc.getElementById('topbar-alert-chip')?.textContent).toContain('Critical');
+
+    const scenarioBtns = [...doc.querySelectorAll<HTMLButtonElement>('.demo-step-btn')];
+    expect(scenarioBtns).toHaveLength(4);
+    for (const btn of scenarioBtns) {
+      btn.click();
+      expect(btn.getAttribute('aria-pressed')).toBe('true');
+    }
 
     await ws.navigate('/app/redistribution');
     const proposeBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Propose Transfer');
     expect(proposeBtn).toBeDefined();
     proposeBtn?.click();
 
-    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'approved'));
-    const approveBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'approved');
+    await waitForMatch(() => [...doc.querySelectorAll('button')].some((b) => b.textContent === 'Approve'));
+    const approveBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Approve');
     approveBtn?.click();
     await waitForMatch(() => doc.body.textContent.includes('transitioned to approved'));
     expect(deps.store.getSnapshot().transfers[0]?.status).toBe('approved');
 
     await ws.navigate('/app/procurement');
-    const poBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Simulated PO');
+    const poBtn = [...doc.querySelectorAll('button')].find((b) => b.textContent === 'Create Order Draft');
     expect(poBtn).toBeDefined();
     poBtn?.click();
-    await waitForMatch(() => doc.body.textContent.includes('Created simulated PO draft'));
+    await waitForMatch(() => doc.body.textContent.includes('Created demo order draft'));
     expect(deps.store.getSnapshot().purchaseOrders.length).toBeGreaterThan(1);
 
     await ws.navigate('/app/advisor');

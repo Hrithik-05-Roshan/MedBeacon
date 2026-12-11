@@ -1,20 +1,58 @@
 // @ts-check
 /**
- * Procurement Planner controller (/app/procurement).
+ * Supplier Purchase Orders controller (/app/procurement).
  */
 
+import { formatMedicineQty, medicineLabel } from '../../catalog.js';
 import { clearNode } from '../../dom.js';
-import { renderPageHeader } from '../../render/views.js';
 import { renderProcurementContent } from '../../render/procurement.js';
+import { renderPageHeader } from '../../render/views.js';
 import { errorMessage } from '../../safe.js';
 
 /**
- * Renders deduplicated procurement recommendations and simulated purchase orders.
+ * @param {import('../contextTypes.js').RouteContext} ctx
+ * @returns {{ onCreatePo: (rec: import('../../types.js').ProcurementRecommendation) => Promise<void>; onTransitionPo: (id: string, nextStatus: string) => Promise<void> }}
+ */
+function buildProcurementHandlers(ctx) {
+  const { api, status, onReload } = ctx;
+  return {
+    onCreatePo: async (rec) => {
+      try {
+        await api.post('/api/procurement/order', {
+          facilityId: rec.facilityId,
+          medicineId: rec.medicineId,
+          supplierId: rec.supplierId,
+          quantity: rec.recommendedOrderQty,
+          status: 'draft',
+          reason: rec.reason,
+        });
+        status.announce(
+          `Created demo order draft for ${formatMedicineQty(rec.recommendedOrderQty, rec.medicineId)} (${medicineLabel(rec.medicineId)}).`,
+        );
+        onReload();
+      } catch (err) {
+        status.showError(errorMessage(err, 'Unable to create order draft.'));
+      }
+    },
+    onTransitionPo: async (id, nextStatus) => {
+      try {
+        await api.post(`/api/procurement/${encodeURIComponent(id)}/transition`, { nextStatus });
+        status.announce(`Demo order ${id} moved to ${nextStatus}.`);
+        onReload();
+      } catch (err) {
+        status.showError(errorMessage(err, 'Unable to update order status.'));
+      }
+    },
+  };
+}
+
+/**
+ * Renders recommended supplier orders and simulated purchase order workflows.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */
 export async function renderProcurementRoute(ctx) {
-  const { doc, api, state, status, viewEl, onReload } = ctx;
+  const { doc, api, state, viewEl } = ctx;
   const data =
     /** @type {{ recommendations: import('../../types.js').ProcurementRecommendation[]; purchaseOrders: import('../../types.js').PurchaseOrder[] }} */ (
       await api.get('/api/procurement', ctx.signal)
@@ -23,44 +61,17 @@ export async function renderProcurementRoute(ctx) {
   const canManage = role === 'network_coordinator' || role === 'procurement_officer';
 
   clearNode(viewEl);
-  viewEl.appendChild(
+  viewEl.append(
     renderPageHeader(
       doc,
-      'Intelligent Procurement Planner',
-      'Reorder-point analysis netted against confirmed POs and planned redistribution offers',
+      'Supplier Purchase Orders',
+      'Suggested restock orders after accounting for pending deliveries and planned clinic transfers',
     ),
-  );
-
-  viewEl.appendChild(
     renderProcurementContent(doc, {
       recs: data.recommendations,
       orders: data.purchaseOrders,
       canManage,
-      onCreatePo: async (rec) => {
-        try {
-          await api.post('/api/procurement/order', {
-            facilityId: rec.facilityId,
-            medicineId: rec.medicineId,
-            supplierId: rec.supplierId,
-            quantity: rec.recommendedOrderQty,
-            status: 'draft',
-            reason: rec.reason,
-          });
-          status.announce(`Created simulated PO draft for ${String(rec.recommendedOrderQty)} units ${rec.medicineId}.`);
-          onReload();
-        } catch (err) {
-          status.showError(errorMessage(err, 'Unable to create PO.'));
-        }
-      },
-      onTransitionPo: async (id, nextStatus) => {
-        try {
-          await api.post(`/api/procurement/${encodeURIComponent(id)}/transition`, { nextStatus });
-          status.announce(`Simulated PO ${id} moved to ${nextStatus}.`);
-          onReload();
-        } catch (err) {
-          status.showError(errorMessage(err, 'Unable to transition PO.'));
-        }
-      },
+      ...buildProcurementHandlers(ctx),
     }),
   );
 }

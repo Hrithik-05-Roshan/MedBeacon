@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Command Center — MedBeacon</title>
+    <title>Workspace — MedBeacon</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/app-shell.css" />
@@ -42,7 +42,7 @@
               <img class="brand-mark-icon" src="/favicon.svg" alt="" width="28" height="28" />
               <span>
                 <span class="brand-title">MedBeacon</span>
-                <span class="brand-sub" id="brand-role-sub">Network Coordinator</span>
+                <span class="brand-sub" id="brand-role-sub">Network Supply Coordinator</span>
               </span>
             </span>
             <span aria-hidden="true">&#9662;</span>
@@ -52,11 +52,11 @@
             class="quick-settings"
             id="quick-settings"
             role="region"
-            aria-label="Workspace simulation settings"
+            aria-label="Demo role and planning settings"
             hidden
           >
             <div class="qs-field">
-              <label for="qs-role">Simulated Role</label>
+              <label for="qs-role">Demo Role</label>
               <select id="qs-role">
                 <option value="network_coordinator">Network Supply Coordinator</option>
                 <option value="facility_pharmacist">Facility Pharmacist</option>
@@ -66,11 +66,11 @@
             </div>
 
             <div class="qs-field">
-              <label for="qs-facility">Facility Scope (Pharmacist)</label>
+              <label for="qs-facility">Assigned Clinic (Pharmacist)</label>
               <select id="qs-facility">
-                <option value="FAC-A">FAC-A · District General A</option>
-                <option value="FAC-B">FAC-B · Metro Medical B</option>
-                <option value="FAC-C">FAC-C · Regional Depot C</option>
+                <option value="FAC-A">FAC-A · District General Hospital</option>
+                <option value="FAC-B">FAC-B · Metro Medical Center</option>
+                <option value="FAC-C">FAC-C · Central Regional Depot</option>
                 <option value="FAC-D">FAC-D · Rural PHC North</option>
                 <option value="FAC-E">FAC-E · East Valley Clinic</option>
                 <option value="FAC-F">FAC-F · Sub-Depot South</option>
@@ -78,7 +78,7 @@
             </div>
 
             <div class="qs-field">
-              <label for="qs-horizon">Default Forecast Horizon</label>
+              <label for="qs-horizon">Forecast Window</label>
               <select id="qs-horizon">
                 <option value="14">14 days</option>
                 <option value="30" selected>30 days</option>
@@ -90,52 +90,49 @@
         </div>
 
         <div class="search-wrap">
-          <label class="sr-only" for="search">Search workspace</label>
+          <label class="sr-only" for="search">Filter medicines, clinics, or batches</label>
           <input
             class="search-input"
             id="search"
             type="search"
-            placeholder="Filter facility, lot, or medicine"
+            placeholder="Search clinic, medicine, or lot"
             autocomplete="off"
           />
           <span class="search-kbd" aria-hidden="true">Ctrl K</span>
         </div>
 
+        <div class="nav-section-label">Daily Operations</div>
         <ul class="nav-list" id="primary-nav">
-          <li><a class="nav-link" href="/app" data-route="/app">Command Center</a></li>
-          <li><a class="nav-link" href="/app/forecasts" data-route="/app/forecasts">Stockout Forecasts</a></li>
-          <li><a class="nav-link" href="/app/inventory" data-route="/app/inventory">Inventory &amp; Facilities</a></li>
-          <li><a class="nav-link" href="/app/expiry" data-route="/app/expiry">Expiry Intelligence</a></li>
-          <li>
-            <a class="nav-link" href="/app/redistribution" data-route="/app/redistribution">Redistribution Center</a>
-          </li>
-          <li><a class="nav-link" href="/app/procurement" data-route="/app/procurement">Procurement Planner</a></li>
+          <li><a class="nav-link" href="/app" data-route="/app">Overview</a></li>
+          <li><a class="nav-link" href="/app/forecasts" data-route="/app/forecasts">Shortages &amp; Forecast</a></li>
+          <li><a class="nav-link" href="/app/inventory" data-route="/app/inventory">Inventory &amp; Expiry</a></li>
+          <li><a class="nav-link" href="/app/redistribution" data-route="/app/redistribution">Stock Transfers</a></li>
+          <li><a class="nav-link" href="/app/procurement" data-route="/app/procurement">Supplier Orders</a></li>
         </ul>
-        <details>
-          <summary class="nav-link">More tools</summary>
-          <ul class="nav-list">
-            <li><a class="nav-link" href="/app/advisor" data-route="/app/advisor">AI Decision Center</a></li>
-            <li><a class="nav-link" href="/app/simulate" data-route="/app/simulate">What-If Simulator</a></li>
-            <li><a class="nav-link" href="/app/reports" data-route="/app/reports">Reports &amp; Audit</a></li>
-          </ul>
-        </details>
+
+        <div class="nav-section-label">Planning &amp; Reports</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="/app/simulate" data-route="/app/simulate">What-If Planner</a></li>
+          <li><a class="nav-link" href="/app/advisor" data-route="/app/advisor">Ask a Question</a></li>
+          <li><a class="nav-link" href="/app/reports" data-route="/app/reports">Reports &amp; History</a></li>
+        </ul>
 
         <div class="sidebar-footer">
-          <a class="nav-link" href="/app/methodology" data-route="/app/methodology">How Intelligence Works</a>
           <a class="nav-link" href="/">Back to Home</a>
-          <button type="button" class="btn-secondary btn-sm" id="reset-demo-btn">Reset demo state</button>
-          <div class="session-pill">Simulated network · Synthetic data</div>
+          <button type="button" class="btn-secondary btn-sm" id="reset-demo-btn">Reset Demo Data</button>
+          <div class="session-pill">Demo Mode · Sample clinic data</div>
         </div>
       </nav>
 
       <main class="main-panel" id="main" tabindex="-1">
         <header class="topbar" id="topbar">
           <div class="topbar-chips">
+            <span class="demo-chip">Demo Mode · Sample Data</span>
             <span class="role-chip" id="topbar-role-chip">Role: Network Supply Coordinator</span>
             <a class="alert-chip" id="topbar-alert-chip" href="/app/forecasts?urgency=critical"> Loading alerts… </a>
           </div>
           <div class="topbar-chips">
-            <button type="button" class="btn-light btn-sm" id="print-btn">Print view</button>
+            <button type="button" class="btn-light btn-sm" id="print-btn">Print</button>
           </div>
         </header>
 

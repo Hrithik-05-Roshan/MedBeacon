@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * What-If Scenario Simulator controller (/app/simulate).
+ * What-If Shortage Planner controller (/app/simulate).
  */
 
 import { clearNode, el } from '../../dom.js';
@@ -37,18 +37,15 @@ function wrapField(doc, id, labelText, control) {
 }
 
 /**
- * Builds scenario shock parameter controls.
  * @param {Document} doc
- * @param {(params: Record<string, unknown>) => void} onRun
- * @returns {HTMLElement}
+ * @returns {{ shockSel: HTMLSelectElement; delaySel: HTMLSelectElement; intSel: HTMLSelectElement }}
  */
-function buildSimulatorControls(doc, onRun) {
-  const form = el(doc, 'form', { className: 'sim-form-grid', attrs: { novalidate: '' } });
+function createScenarioInputs(doc) {
   const shockSel = /** @type {HTMLSelectElement} */ (
     el(doc, 'select', { className: 'field-control', attrs: { id: 'sim-shock' } })
   );
   for (const pct of SHOCK_OPTIONS) {
-    const label = pct === 0 ? 'Baseline (0%)' : `${pct > 0 ? '+' : ''}${String(pct)}% demand`;
+    const label = pct === 0 ? 'Normal demand (0%)' : `${pct > 0 ? '+' : ''}${String(pct)}% patient demand`;
     const opt = el(doc, 'option', { text: label, attrs: { value: String(pct) } });
     if (pct === SHOCK_25) {
       opt.setAttribute('selected', 'selected');
@@ -59,25 +56,42 @@ function buildSimulatorControls(doc, onRun) {
     el(doc, 'select', { className: 'field-control', attrs: { id: 'sim-delay' } })
   );
   for (const d of DELAY_OPTIONS) {
-    delaySel.appendChild(el(doc, 'option', { text: `+${String(d)}d supplier delay`, attrs: { value: String(d) } }));
+    delaySel.appendChild(
+      el(doc, 'option', {
+        text: d === 0 ? 'On time (0d delay)' : `+${String(d)} days late`,
+        attrs: { value: String(d) },
+      }),
+    );
   }
   const intSel = /** @type {HTMLSelectElement} */ (
     el(doc, 'select', { className: 'field-control', attrs: { id: 'sim-int' } })
   );
   intSel.append(
-    el(doc, 'option', { text: 'Apply Recommended Redistributions & POs', attrs: { value: 'true' } }),
-    el(doc, 'option', { text: 'Shock Only (No Interventions)', attrs: { value: 'false' } }),
+    el(doc, 'option', { text: 'With Recommended Transfers & Orders', attrs: { value: 'true' } }),
+    el(doc, 'option', { text: 'No Actions Taken (Baseline Risk)', attrs: { value: 'false' } }),
   );
+  return { shockSel, delaySel, intSel };
+}
+
+/**
+ * Builds scenario planning controls.
+ * @param {Document} doc
+ * @param {(params: Record<string, unknown>) => void} onRun
+ * @returns {HTMLElement}
+ */
+function buildSimulatorControls(doc, onRun) {
+  const form = el(doc, 'form', { className: 'sim-form-grid', attrs: { novalidate: '' } });
+  const { shockSel, delaySel, intSel } = createScenarioInputs(doc);
   const submitBtn = el(doc, 'button', {
     className: 'btn-dark btn-sm',
-    text: 'Run Isolated Simulation',
+    text: 'Run Scenario Test',
     attrs: { type: 'submit' },
   });
   form.append(
-    wrapField(doc, 'sim-shock', 'Demand Shock', shockSel),
-    wrapField(doc, 'sim-delay', 'Lead-Time Disruption', delaySel),
-    wrapField(doc, 'sim-int', 'Intervention Mode', intSel),
-    wrapField(doc, '', 'Execute', submitBtn),
+    wrapField(doc, 'sim-shock', 'Expected Patient Demand', shockSel),
+    wrapField(doc, 'sim-delay', 'Supplier Delivery Delay', delaySel),
+    wrapField(doc, 'sim-int', 'Planned Response', intSel),
+    wrapField(doc, '', 'Action', submitBtn),
   );
   form.addEventListener('submit', (evt) => {
     evt.preventDefault();
@@ -87,11 +101,11 @@ function buildSimulatorControls(doc, onRun) {
       applyRecommendedInterventions: intSel.value === 'true',
     });
   });
-  return renderPanelCard(doc, 'Scenario Stress Controls (Isolated Copy)', [form]);
+  return renderPanelCard(doc, 'Test a Scenario Safely (Does Not Change Live Stock)', [form]);
 }
 
 /**
- * Renders the What-If Scenario Simulator route.
+ * Renders the What-If Shortage Planner view.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */
@@ -107,8 +121,8 @@ export async function renderSimulateRoute(ctx) {
   viewEl.appendChild(
     renderPageHeader(
       doc,
-      'What-If Scenario Simulator',
-      'Compare baseline projections against demand surges, supplier delays, and staged transfers',
+      'What-If Shortage Planner',
+      'See how higher patient demand or late deliveries affect stock levels before shortages happen',
     ),
   );
 
@@ -124,7 +138,7 @@ export async function renderSimulateRoute(ctx) {
       clearNode(outputSlot);
       outputSlot.appendChild(renderSimulationResults(doc, result, sampleForecast));
     } catch (err) {
-      status.showError(errorMessage(err, 'Simulation run failed.'));
+      status.showError(errorMessage(err, 'Unable to run scenario test.'));
     }
   };
 

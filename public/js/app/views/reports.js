@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Reports export & Immutable Audit Log controller (/app/reports).
+ * Reports export & Activity History controller (/app/reports).
  */
 
 import { clearNode, el } from '../../dom.js';
@@ -8,15 +8,15 @@ import { renderPanelCard } from '../../render/parts.js';
 import { renderPageHeader, renderTableCard } from '../../render/views.js';
 
 const REPORT_TYPES = [
-  { id: 'stockout', label: 'Stockout Risk Report' },
-  { id: 'expiry', label: 'Expiry Exposure Report' },
-  { id: 'transfers', label: 'Redistribution Impact Report' },
-  { id: 'procurement', label: 'Procurement Plan Report' },
-  { id: 'audit', label: 'Immutable Audit Trail' },
+  { id: 'stockout', label: 'Shortages & Forecast Report' },
+  { id: 'expiry', label: 'Expiring Stock Report' },
+  { id: 'transfers', label: 'Stock Transfers Report' },
+  { id: 'procurement', label: 'Supplier Orders Report' },
+  { id: 'audit', label: 'Activity History Log' },
 ];
 
 /**
- * Renders analytical download links and paginated audit log table.
+ * Renders spreadsheet export links and recent activity log table.
  * @param {import('../contextTypes.js').RouteContext} ctx
  * @returns {Promise<void>}
  */
@@ -43,8 +43,8 @@ export async function renderReportsRoute(ctx) {
   }
   const rows = entries.map((e) => [
     e.timestamp,
-    e.actorRole,
-    e.action,
+    e.actorRole.replace('_', ' '),
+    e.action.replace('_', ' '),
     `${e.entityType}:${e.entityId}`,
     e.summary,
     e.requestId,
@@ -52,22 +52,22 @@ export async function renderReportsRoute(ctx) {
   viewEl.append(
     renderPageHeader(
       doc,
-      'Reports & Audit Trail',
-      'Formula-safe CSV/JSON operational exports and request-tracked mutation history',
+      'Reports & Activity History',
+      'Download spreadsheet reports and review recent stock, transfer, and order actions',
     ),
-    renderPanelCard(doc, 'Downloadable Analytical Exports (Formula-Safe CSV)', [exportRow]),
+    renderPanelCard(doc, 'Download Spreadsheet Reports (CSV)', [exportRow]),
     renderTableCard(
       doc,
       [
-        { key: 'ts', label: 'Timestamp' },
-        { key: 'role', label: 'Simulated Role' },
+        { key: 'ts', label: 'Time' },
+        { key: 'role', label: 'Role' },
         { key: 'act', label: 'Action' },
-        { key: 'ent', label: 'Entity' },
-        { key: 'sum', label: 'Summary' },
-        { key: 'req', label: 'Request ID' },
+        { key: 'ent', label: 'Record' },
+        { key: 'sum', label: 'Details' },
+        { key: 'req', label: 'Trace ID' },
       ],
       rows,
-      { label: 'Immutable audit trail entries' },
+      { label: 'Activity history log' },
     ),
   );
 }

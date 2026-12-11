@@ -1,11 +1,13 @@
 // @ts-check
 /**
- * Command Center dashboard pure DOM builder.
+ * Executive Supply Overview DOM builder.
  */
 
+import { facilityLabel } from '../catalog.js';
 import { el } from '../dom.js';
 import { safeHttpUrl } from '../safe.js';
 import { renderTimelineBarChart } from './charts.js';
+import { renderDemoGuideCard } from './demoGuide.js';
 import { urgencyBadge } from './labels.js';
 import { renderBadge, renderPanelCard } from './parts.js';
 import { renderKpiGrid, renderPageHeader, renderTableCard } from './views.js';
@@ -39,7 +41,7 @@ function renderPriorityFeed(doc, actions) {
     );
     ul.appendChild(li);
   }
-  return renderPanelCard(doc, 'Priority Decision Feed', [ul]);
+  return renderPanelCard(doc, 'Next Recommended Actions', [ul]);
 }
 
 /**
@@ -52,11 +54,11 @@ function buildHorizonSelect(doc, activeHorizon, onHorizonChange) {
   const sel = /** @type {HTMLSelectElement} */ (
     el(doc, 'select', {
       className: 'field-control',
-      attrs: { id: 'dash-horizon', 'aria-label': 'Forecast horizon days' },
+      attrs: { id: 'dash-horizon', 'aria-label': 'Forecast window in days' },
     })
   );
   for (const d of HORIZONS) {
-    const opt = el(doc, 'option', { text: `${String(d)} days`, attrs: { value: String(d) } });
+    const opt = el(doc, 'option', { text: `Next ${String(d)} days`, attrs: { value: String(d) } });
     if (d === activeHorizon) {
       opt.setAttribute('selected', 'selected');
     }
@@ -76,25 +78,25 @@ function buildHorizonSelect(doc, activeHorizon, onHorizonChange) {
 function buildFacilityMatrixCard(doc, data) {
   const facRows = data.facilityHealth.map((fh) => [
     el(doc, 'a', {
-      text: `${fh.facility.code} · ${fh.facility.region}`,
+      text: facilityLabel(fh.facility.id),
       attrs: { href: `/app/facilities/${fh.facility.id}` },
     }),
     el(doc, 'span', { className: 'tabular', text: String(fh.criticalCount) }),
     el(doc, 'span', { className: 'tabular', text: String(fh.highCount) }),
-    el(doc, 'span', { className: 'tabular', text: String(fh.totalUsableUnits) }),
-    el(doc, 'span', { className: 'tabular', text: String(fh.expiringUnits30d) }),
+    el(doc, 'span', { className: 'tabular', text: `${String(fh.totalUsableUnits)} units` }),
+    el(doc, 'span', { className: 'tabular', text: `${String(fh.expiringUnits30d)} units` }),
   ]);
   return renderTableCard(
     doc,
     [
-      { key: 'fac', label: 'Facility' },
-      { key: 'crit', label: 'Critical' },
-      { key: 'high', label: 'High' },
-      { key: 'usable', label: 'Usable' },
-      { key: 'exp', label: 'Expiry 30d' },
+      { key: 'fac', label: 'Clinic / Facility' },
+      { key: 'crit', label: 'Urgent' },
+      { key: 'high', label: 'Low Stock' },
+      { key: 'usable', label: 'Usable Stock' },
+      { key: 'exp', label: 'Expiring (30d)' },
     ],
     facRows,
-    { label: 'Facility health matrix' },
+    { label: 'Clinic stock summary' },
   );
 }
 
@@ -106,40 +108,30 @@ function buildFacilityMatrixCard(doc, data) {
 function buildDashboardKpis(doc, k) {
   return renderKpiGrid(doc, [
     {
-      label: 'Facilities Monitored',
+      label: 'Clinics Monitored',
       value: String(k.facilitiesMonitored),
-      meta: `${String(k.medicinesTracked)} essential medicines`,
+      meta: `Tracking ${String(k.medicinesTracked)} essential medicines`,
     },
     {
-      label: 'Critical & High Risks',
-      value: `${String(k.criticalStockoutAlerts)} / ${String(k.highStockoutAlerts)}`,
-      meta: 'Inside lead-time or <=10d',
+      label: 'Shortage Warnings',
+      value: `${String(k.criticalStockoutAlerts + k.highStockoutAlerts)} items`,
+      meta: `${String(k.criticalStockoutAlerts)} urgent · ${String(k.highStockoutAlerts)} high priority`,
     },
     {
-      label: 'Near-Expiry Risk (30d)',
+      label: 'Expiring Stock Risk (30d)',
       value: `${String(k.unitsAtExpiryRisk30d)} units`,
-      meta: `$${String(k.estimatedExpiryLossUsd30d)} projected loss`,
+      meta: `$${String(k.estimatedExpiryLossUsd30d)} potential waste value`,
     },
     {
-      label: 'Transfer Opportunities',
-      value: String(k.activeRedistributionOpportunities),
-      meta: `${String(k.approvedOrInTransitTransfers)} active workflows`,
-    },
-    {
-      label: 'Procurement Drafts',
-      value: String(k.pendingProcurementRecommendations),
-      meta: 'Deduplicated after transfers',
-    },
-    {
-      label: 'Excluded Non-Usable',
-      value: `${String(k.excludedExpiredOrQuarantinedUnits)} units`,
-      meta: `${String(k.wastageUnitsAvoidedByApproved)} saved by approved`,
+      label: 'Recommended Actions',
+      value: String(k.activeRedistributionOpportunities + k.pendingProcurementRecommendations),
+      meta: `${String(k.activeRedistributionOpportunities)} transfers · ${String(k.pendingProcurementRecommendations)} orders`,
     },
   ]);
 }
 
 /**
- * Renders the complete Command Center dashboard view fragment.
+ * Renders the Supply Overview dashboard view fragment.
  * @param {Document} doc
  * @param {import('../app/contextTypes.js').DashboardResponse} data
  * @param {{ onHorizonChange: (days: number) => void }} callbacks
@@ -150,32 +142,37 @@ export function renderDashboardView(doc, data, callbacks) {
   const horizonSelect = buildHorizonSelect(doc, data.horizonDays, callbacks.onHorizonChange);
   const simLink = el(doc, 'a', {
     className: 'btn-dark btn-sm',
-    text: 'Run What-If Simulation',
+    text: 'Open What-If Planner',
     attrs: { href: '/app/simulate' },
   });
   frag.appendChild(
     renderPageHeader(
       doc,
-      'Network Supply Command Center',
-      `Live FEFO intelligence snapshot · Reference date ${data.referenceDate} · Store v${String(data.storeVersion)}`,
+      'Supply Overview',
+      `Monitor stock shortages, expiring batches, and recommended clinic transfers (Sample data · ${data.referenceDate})`,
       [horizonSelect, simLink],
     ),
   );
   frag.appendChild(buildDashboardKpis(doc, data.kpis));
+  frag.appendChild(renderDemoGuideCard(doc, data));
 
   const grid = el(doc, 'div', { className: 'two-col-grid' });
   const leftCol = el(doc, 'div');
   leftCol.append(
-    renderTimelineBarChart(doc, '30-Day Network Risk & Expiry Timeline', data.timeline),
+    renderTimelineBarChart(doc, '30-Day Shortage & Expiry Outlook', data.timeline),
     renderPriorityFeed(doc, data.priorityActions),
   );
   const rightCol = el(doc, 'div');
   const k = data.kpis;
   rightCol.append(
     buildFacilityMatrixCard(doc, data),
-    renderPanelCard(doc, 'Preventable Impact Summary', [
+    renderPanelCard(doc, 'Impact of Approved Transfers', [
       el(doc, 'p', {
-        text: `Approved/in-transit transfers protect ${String(k.stockoutDaysAvoidedByApproved)} facility-coverage days and prevent ${String(k.wastageUnitsAvoidedByApproved)} expiring units from going unused.`,
+        text: `Approved or in-transit transfers add ${String(k.stockoutDaysAvoidedByApproved)} days of medicine coverage and keep ${String(k.wastageUnitsAvoidedByApproved)} expiring units from going to waste.`,
+      }),
+      el(doc, 'p', {
+        className: 'kpi-meta',
+        text: `${String(k.excludedExpiredOrQuarantinedUnits)} expired or quarantined units are excluded from usable supply.`,
       }),
     ]),
   );
