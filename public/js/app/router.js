@@ -32,6 +32,7 @@ function syncNavAriaCurrent(sidebar, pathname) {
       route === '/app' ? normalized === '/app' : normalized === route || normalized.startsWith(`${route}/`);
     if (active) {
       link.setAttribute('aria-current', 'page');
+      link.closest('details')?.setAttribute('open', '');
     } else {
       link.removeAttribute('aria-current');
     }

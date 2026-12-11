@@ -22,47 +22,41 @@
             <span>MedBeacon</span>
           </a>
 
-          <nav class="pill-nav" aria-label="Landing sections">
-            <a href="#features">Overview</a>
-            <a href="/app/forecasts">Forecast</a>
-            <a href="/app/expiry">Expiry</a>
-            <a href="/app/redistribution">Transfer</a>
-            <a href="/app/procurement">Procurement</a>
-          </nav>
-
           <a class="hero-cta-btn" href="/app">Open Command Center</a>
         </div>
 
         <div class="hero-grid">
           <div>
-            <p class="hero-eyebrow">Predictive Healthcare Supply Intelligence · Synthetic Decision Support</p>
-            <h1 class="hero-title">Predict shortages. Protect every dose. Act before stock runs out.</h1>
+            <p class="hero-eyebrow">Medicine supply planning · Synthetic demo</p>
+            <h1 class="hero-title">Which clinic will run out first?</h1>
             <p class="hero-lead">
-              Forecast FEFO medicine stockouts before they hit clinics, catch expiring batches early, and coordinate
-              constraint-verified inter-facility redistribution and procurement from one explainable workspace.
+              See where medicine is running low, find a clinic with stock to spare, and plan an order when a transfer
+              cannot cover the gap.
             </p>
             <div class="hero-actions">
-              <a class="hero-cta-btn" href="/app">Launch Command Center</a>
-              <a class="hero-secondary-btn" href="/app/methodology">How Intelligence Works</a>
+              <a class="hero-cta-btn" href="/app">Open Command Center</a>
+              <a class="hero-secondary-btn" href="#features">How it works</a>
             </div>
           </div>
 
-          <aside class="hero-glass-board" aria-label="Live network decision preview">
-            <p class="glass-kicker">Reference Network Snapshot · Medicine X</p>
+          <aside class="hero-glass-board" aria-label="Example shortage and transfer">
+            <p class="glass-kicker">Starting example · Before transfer approval</p>
             <div class="glass-flow-card">
               <div class="glass-row">
                 <strong>Facility A · Ceftriaxone 1g Vial</strong>
                 <span class="glass-pill glass-pill-critical tabular">4 days remaining</span>
               </div>
-              <p class="glass-sub">5 vials on hand · 1.28 vials/day burn · 10-day supplier lead time exceeded.</p>
+              <p class="glass-sub">
+                5 vials on hand. At 1.28 vials a day, stock runs out before the supplier can deliver in 10 days.
+              </p>
             </div>
             <div class="glass-flow-card">
               <div class="glass-row">
-                <strong>Facility B -> Facility A Transfer</strong>
+                <strong>Proposed transfer from B to A</strong>
                 <span class="glass-pill glass-pill-ok tabular">+15 vials · 6h transit</span>
               </div>
               <p class="glass-sub">
-                Draws from expiring lot LOT-CX-2602 (22d left), preserves Facility B safety stock, and cuts wastage.
+                This batch expires in 22 days. Facility B can share 15 vials and still keep its reserve.
               </p>
             </div>
           </aside>
@@ -73,7 +67,7 @@
         <section class="features-section" id="features" aria-labelledby="features-heading">
           <div class="features-header">
             <div>
-              <h2 class="features-title" id="features-heading">Closed-loop operational intelligence</h2>
+              <h2 class="features-title" id="features-heading">How a supply coordinator uses MedBeacon</h2>
             </div>
             <button type="button" class="pause-tabs-btn" id="pause-tabs-btn" aria-pressed="false">
               Pause rotation
@@ -90,10 +84,8 @@
                 aria-selected="true"
                 aria-controls="panel-forecast"
               >
-                <span class="feature-tab-title">1. Predictive Stockout Engine</span>
-                <span class="feature-tab-summary">
-                  WMA-14, Damped Holt, rolling-origin backtesting, and FEFO day-by-day burn simulation.
-                </span>
+                <span class="feature-tab-title">Find a shortage</span>
+                <span class="feature-tab-summary">Which clinic needs stock first?</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
 
@@ -106,10 +98,8 @@
                 aria-controls="panel-expiry"
                 tabindex="-1"
               >
-                <span class="feature-tab-title">2. Batch Expiry Intelligence</span>
-                <span class="feature-tab-summary">
-                  FEFO lot-level absorption modeling, wastage alerts, and strict exclusion of expired stock.
-                </span>
+                <span class="feature-tab-title">Check expiring batches</span>
+                <span class="feature-tab-summary">How much could go unused?</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
 
@@ -122,10 +112,8 @@
                 aria-controls="panel-redistribution"
                 tabindex="-1"
               >
-                <span class="feature-tab-title">3. Smart Resource Redistribution</span>
-                <span class="feature-tab-summary">
-                  8 hard operational constraints, cold-chain matching, donor reserve lock, and atomic reservations.
-                </span>
+                <span class="feature-tab-title">Review a transfer</span>
+                <span class="feature-tab-summary">Can another clinic help in time?</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
 
@@ -138,57 +126,27 @@
                 aria-controls="panel-procurement"
                 tabindex="-1"
               >
-                <span class="feature-tab-title">4. Procurement, Simulation &amp; AI Advisor</span>
-                <span class="feature-tab-summary">
-                  Redistribution-first ROP planning, isolated what-if stress tests, and verified explanations.
-                </span>
+                <span class="feature-tab-title">Plan a purchase</span>
+                <span class="feature-tab-summary">How much still needs ordering?</span>
                 <span class="feature-tab-progress" aria-hidden="true"></span>
               </button>
             </div>
 
             <div class="feature-stage">
               <div class="feature-panel" role="tabpanel" id="panel-forecast" aria-labelledby="tab-forecast">
-                <h3>Predict shortages before reorder windows close</h3>
+                <h3>Compare stock cover with delivery time</h3>
                 <p>
-                  Every facility-medicine pair runs chronological rolling-origin validation and simulates FEFO lot
-                  depletion day-by-day so expiring stock cliffs never hide behind naive stock averages.
+                  Compare recent daily use with usable stock and expected deliveries. Inspect a forecast to see when a
+                  clinic could run out.
                 </p>
-                <div class="feature-metrics">
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Horizon Window</span>
-                    <span class="feature-metric-val">14–90 days</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Spike Gate</span>
-                    <span class="feature-metric-val">Ratio &amp; Z-score</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Backtest</span>
-                    <span class="feature-metric-val">MAE / RMSE / WAPE</span>
-                  </div>
-                </div>
               </div>
 
               <div class="feature-panel" role="tabpanel" id="panel-expiry" aria-labelledby="tab-expiry" hidden>
-                <h3>Catch unconsumed batch expiry weeks in advance</h3>
+                <h3>Use the earliest-expiring stock first</h3>
                 <p>
-                  Models whether local demand will absorb each lot before its expiration date, separating usable surplus
-                  from quarantined, recalled, or expired stock at every calculation boundary.
+                  See how much of each batch the clinic can use before its expiry date. The remainder is a candidate for
+                  transfer.
                 </p>
-                <div class="feature-metrics">
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Expiry Windows</span>
-                    <span class="feature-metric-val">7–90 days</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Dispensing Rule</span>
-                    <span class="feature-metric-val">Strict FEFO</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Safety Gate</span>
-                    <span class="feature-metric-val">Expired Excluded</span>
-                  </div>
-                </div>
               </div>
 
               <div
@@ -198,25 +156,11 @@
                 aria-labelledby="tab-redistribution"
                 hidden
               >
-                <h3>Match donors safely without causing secondary shortages</h3>
+                <h3>Check the batch, the route and the donor</h3>
                 <p>
-                  Scores multi-donor routes across expiry recovery, transit hours, buffer cushion, and cost while
-                  locking donor lead-time protection reserves and conserving total network inventory.
+                  Review the proposed quantity, arrival time and stock left at the sending clinic before approving a
+                  simulated transfer.
                 </p>
-                <div class="feature-metrics">
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Hard Constraints</span>
-                    <span class="feature-metric-val">8 Verified</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Cold Chain</span>
-                    <span class="feature-metric-val">2–8°C Checked</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Conservation</span>
-                    <span class="feature-metric-val">Atomic State</span>
-                  </div>
-                </div>
               </div>
 
               <div
@@ -226,25 +170,11 @@
                 aria-labelledby="tab-procurement"
                 hidden
               >
-                <h3>Simulate shocks and inspect transparent reasoning</h3>
+                <h3>Account for stock already on its way</h3>
                 <p>
-                  Calculates net inventory position after confirmed POs and valid redistribution offers before staging
-                  simulated orders, backed by isolated what-if simulations and deterministic AI explanations.
+                  See the remaining shortage after incoming orders and transfers. Review the recommended order quantity
+                  and timing.
                 </p>
-                <div class="feature-metrics">
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Shock Range</span>
-                    <span class="feature-metric-val">-30% to +100%</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">Deduplication</span>
-                    <span class="feature-metric-val">PO + Transfer</span>
-                  </div>
-                  <div class="feature-metric-box">
-                    <span class="feature-metric-label">AI Grounding</span>
-                    <span class="feature-metric-val">Zero Fabrication</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
