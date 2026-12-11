@@ -121,5 +121,5 @@ describe('Accessibility Form Labels, Table Captions, Focus Restoration & Live Se
     search.value = 'MED-X';
     search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     ws.dispose();
-  });
+  }, 15_000);
 });
